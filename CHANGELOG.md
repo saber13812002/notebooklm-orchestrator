@@ -8,6 +8,24 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-26] — Mission M03: External REST client acceptance (branch `m03-rest-acceptance`)
+
+### Added
+
+- `docs/api/examples/external-acceptance.sh` — external REST acceptance script (10 check groups: health, capabilities, provider, job create→poll→result, artifact list/download, webhook CRUD, error envelope, idempotent replay). Usage: `external-acceptance.sh [baseUrl] [token]`; exit 0 = all pass.
+- `docs/reports/NLO-M03-REST-ACCEPTANCE.md` — mission report.
+
+### Verified (mock level — Live NOT verified)
+
+- **23/23 checks PASS** against a bootstrapped mock instance (`NLO_PROVIDER=mock`, `NLO_PROXY_RUNTIME=mock`, fresh temp data dir, port 4871): job `j_e200e3470a60642a211aae6da8ec0282` reached SUCCEEDED; artifact download size verified; webhook CRUD 201/200/204; error envelope `{"error":{"code","message"}}` confirmed for 404/400; token-scoped idempotent replay returns the original job.
+- 5 acceptance-script bugs fixed (health field, idempotency guard, webhook `name` field, ASCII output, stat fallback); **zero server defects found** — no changes under `apps/` or `packages/`.
+- Regression: `npm test` green at commit time (515 tests, 3 workspaces). One known flaky test — `e2e-text-to-podcast` negative control (B-M00-1, tracked for M05-G) — failed once under full-suite load in this session and passed in isolation and on the prior full run; not a regression from M03 (no `apps/`/`packages/` changes in this mission).
+
+### Notes
+
+- Bootstrap helper `tmp/m03-acceptance-server.ts` is git-ignored (`tmp/`) and intentionally not committed; the bootstrapping pattern (fresh temp data dir + `addAccount` + `addNode`/`markHealthy` + admin token) is documented in the M03 report and mirrors `test/e2e-text-to-podcast.test.ts`.
+- Live-level REST acceptance remains M02 scope (needs M01 unblock: FFmpeg + owner-approved account enable).
+
 ## [2026-11-26] — Mission M00 CORRECTION: Production re-verification + continuous execution contract
 
 ### Fixed
