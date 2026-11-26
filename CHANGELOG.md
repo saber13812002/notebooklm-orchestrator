@@ -8,6 +8,27 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-26] — Mission M07: MCP Server + Client — **COMPLETED (MOCK-VERIFIED)**
+
+### Added
+
+- **`apps/server/src/mcp/protocol.ts`** — MCP 2025-03-26 protocol types: `JsonRpcRequest`/`JsonRpcResponse`, `InitializeResult`, `ToolDefinition`, `ToolResult`, `CallToolParams`, `MCP_PROTOCOL_VERSION`, `MCP_SERVER_INFO`, `MCP_INSTRUCTIONS`.
+- **`apps/server/src/mcp/tools.ts`** — 12 MCP tools (`create_job`, `get_job`, `list_jobs`, `get_job_result`, `get_job_events`, `get_job_attempts`, `list_job_artifacts`, `get_artifact`, `cancel_job`, `requeue_job`, `get_capabilities`, `get_provider_health`) as thin views over the same domain services the REST routes call. Per-tool JSON Schema with `additionalProperties: false`. Scope per tool mirrors `requiredScope()` in `api/v1.ts`.
+- **`apps/server/src/mcp/handler.ts`** — `POST /mcp` Streamable-HTTP (request/response) route handler: Bearer token auth, scope enforcement, per-token rate limiting, correlation IDs, JSON-RPC 2.0 dispatch, tool-level errors as `isError: true` (HTTP 200), auth/scope/rate-limit errors as real HTTP statuses with the NLO error envelope. `GET /mcp` and `DELETE /mcp` → 405.
+- **`apps/server/src/mcp/client.ts`** — `McpClient` for external MCP hosts: `initialize()`, `listTools()`, `callTool()`, `callToolJson<T>()`, `McpTransportError` (httpStatus, code, correlationId), `McpToolError`.
+- **`apps/server/test/mcp.test.ts`** — 65 acceptance tests in 14 sections: discovery/handshake, auth enforcement, scope enforcement, tools/list, create_job (idempotency, validation, webhook), job read tools (REST cross-check), artifact tools (base64, oversize, ownership), cancel/requeue (state machine), capabilities/health, JSON-RPC errors, rate limiting, no side effects, credential safety, client end-to-end.
+- **[`docs/reports/NLO-M07-MCP-IMPLEMENTATION.md`](docs/reports/NLO-M07-MCP-IMPLEMENTATION.md)** — Full M07 implementation report with usage guide.
+
+### Changed
+
+- **`apps/server/src/api/server.ts`** — +5 lines: import `registerMcpRoutes` and call it in `buildApp()` (additive; existing routes unchanged).
+
+### Verified (mock level — Live NOT verified)
+
+- 65/65 M07 tests passed.
+- Full regression suite: `npm run typecheck` (all 3 workspaces) ✅, `npm run lint` ✅, `npm run format:check` ✅, `npm test` 597 passed / 0 failed, `npm run build` ✅.
+- Recovery contract: MCP uses the same service layer as REST (verified by cross-check test), same auth/scope/rate-limit/audit rules, no credential leakage in any response.
+
 ## [2026-11-26] — Mission M05: Durable Job Recovery — **COMPLETED (MOCK-VERIFIED)**
 
 ### Fixed (production — durable recovery)

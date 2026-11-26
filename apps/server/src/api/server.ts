@@ -14,6 +14,7 @@ import { registerSessionRoutes } from "./routes/sessions.js";
 import { registerSettingsRoutes } from "./routes/settings.js";
 import { registerWebhookRoutes } from "./routes/webhooks.js";
 import { registerV1Routes } from "./v1.js";
+import { registerMcpRoutes } from "../mcp/handler.js";
 
 /**
  * Build the Fastify app. Binds to config.host (default 127.0.0.1).
@@ -129,6 +130,11 @@ export async function buildApp(
   registerSessionRoutes(app, ctx);
   registerSettingsRoutes(app, ctx);
   registerWebhookRoutes(app, ctx);
+
+  // M07: MCP front door (Streamable-HTTP request/response, POST /mcp).
+  // Same app, same port, same token auth/scope/rate-limit/audit rules as
+  // /api/v1 — see docs/architecture/NLO_MCP_INTEGRATION_ARCHITECTURE.md.
+  registerMcpRoutes({ app, ctx });
 
   // Versioned product API (/api/v1 + OpenAPI + Swagger). Additive: the
   // legacy loopback surface above is byte-for-byte unchanged.

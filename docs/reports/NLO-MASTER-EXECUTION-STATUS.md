@@ -34,11 +34,11 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 | M05-E | M05     | Fault injection (isolated env)                         | `DONE`              | `m05-durable-recovery` | 9 scenarios, no data loss            |
 | M05-F | M05     | Fix R-1 (`refresh()` return → stand down)              | `DONE`              | `m05-durable-recovery` | Defect proven + fixed (Risk A)       |
 | M05-G | M05     | Fix flaky test B-M00-1                                 | `TODO`              | `m05-durable-recovery` | Pre-existing libuv flake, deferred   |
-| M07-A | M07     | MCP server: `/mcp` Streamable-HTTP endpoint            | `TODO`              | `m07-mcp`              | 9 tools, Bearer token auth           |
-| M07-B | M07     | MCP tool schemas (JSON Schema per tool)                | `TODO`              | `m07-mcp`              | Match REST routes                    |
-| M07-C | M07     | MCP protocol test with Mock Provider                   | `TODO`              | `m07-mcp`              | `tools/list` + tool calls            |
-| M07-D | M07     | MCP client adapter (provider kind `mcp_client`)        | `TODO`              | `m07-mcp`              | After REST contracts stabilize       |
-| M07-E | M07     | Consumer docs (MCP integration guide)                  | `TODO`              | `m07-mcp`              | Wiki + architecture update           |
+| M07-A | M07     | MCP server: `/mcp` Streamable-HTTP endpoint            | `DONE`              | `m07-mcp`              | 12 tools, Bearer token auth          |
+| M07-B | M07     | MCP tool schemas (JSON Schema per tool)                | `DONE`              | `m07-mcp`              | Match REST routes                    |
+| M07-C | M07     | MCP protocol test with Mock Provider                   | `DONE`              | `m07-mcp`              | 65/65 PASS (mock-verified)           |
+| M07-D | M07     | MCP client adapter (provider kind `mcp_client`)        | `DONE`              | `m07-mcp`              | In-repo McpClient                    |
+| M07-E | M07     | Consumer docs (MCP integration guide)                  | `DONE`              | `m07-mcp`              | Report + architecture update         |
 | M09-A | M09     | Content Intake v2: PDF extraction                      | `TODO`              | `m09-intake-templates` | New format support                   |
 | M09-B | M09     | Content Intake v2: Markdown extraction                 | `TODO`              | `m09-intake-templates` | New format support                   |
 | M09-C | M09     | Content Intake v2: URL fetch (SSRF-guarded)            | `TODO`              | `m09-intake-templates` | Behind config                        |
@@ -148,7 +148,7 @@ reflects **independence** (no shared state), not simultaneous execution.
 | M03            | —          | —          | —             | —                                       | —                      |
 | M04            | 2026-11-26 | 2026-11-26 | `473db97`     | `NLO-M04-WEBHOOK-POLLING-ACCEPTANCE.md` | PASS (30/30, mock)     |
 | M05            | 2026-11-26 | 2026-11-26 | (this commit) | `NLO-M05-DURABLE-RECOVERY.md`           | PASS (17/17, mock)     |
-| M07            | —          | —          | —             | —                                       | —                      |
+| M07            | 2026-11-26 | 2026-11-26 | (this commit) | `NLO-M07-MCP-IMPLEMENTATION.md`         | PASS (65/65, mock)     |
 | M09            | —          | —          | —             | —                                       | —                      |
 | M08            | —          | —          | —             | —                                       | —                      |
 | M06            | —          | —          | —             | —                                       | —                      |
