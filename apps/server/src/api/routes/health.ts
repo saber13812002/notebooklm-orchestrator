@@ -21,6 +21,11 @@ export function registerHealthRoutes(
       ok: false,
       issues: ["provider validation failed"],
     }));
+    // M05 (AC #8): surface job-state distribution so operators can detect
+    // jobs parked in NEEDS_ATTENTION (ambiguous external state — never
+    // auto-retried, requiring manual reconciliation) without querying every
+    // job individually. `needsAttention` is the explicit, greppable field.
+    const byStatus = ctx.jobs.countByStatus();
     return {
       ok: true,
       ready: true,
@@ -32,6 +37,10 @@ export function registerHealthRoutes(
       proxyRuntime: runtime,
       liveDisabled: !ctx.config.liveTestsEnabled,
       autoOps: ctx.autoOps.status(),
+      jobs: {
+        byStatus,
+        needsAttention: byStatus["NEEDS_ATTENTION"] ?? 0,
+      },
     };
   });
 

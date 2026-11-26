@@ -89,6 +89,24 @@ export class JobLocks {
     return Number(res.changes);
   }
 
+  /**
+   * M05 (risk B) — boot-time sweep that clears ONLY expired locks.
+   *
+   * `resetAll()` is unsafe when more than one instance can boot against the
+   * same data dir: it would delete a lock still held by a live, concurrent
+   * instance, breaking settle-once. This variant preserves live locks
+   * (holder presumed alive) and deletes only those already expired — the
+   * crashed/dead holder's rows. In the single-instance deployment this is
+   * identical to `resetAll()` for a dead previous run (its locks were
+   * expired by the time the new process boots), while remaining safe if a
+   * concurrent instance is still driving a job.
+   */
+  resetExpired(): number {
+    const now = new Date().toISOString();
+    const res = this.db.raw.prepare("DELETE FROM job_locks WHERE expires_at < ?").run(now);
+    return Number(res.changes);
+  }
+
   holder(jobId: string): string | null {
     const row = this.db.raw.prepare("SELECT holder FROM job_locks WHERE job_id = ?").get(jobId) as
       { holder: string } | undefined;

@@ -3,7 +3,7 @@
 **Contract:** 2026-11-26 owner directive — "NLO — CONTINUOUS AUTONOMOUS PARALLEL EXECUTION"
 **Baseline:** `main @ 08c1848` (M00 accepted)
 **Production:** `172.30.0.133` (AI-TOOLS) — **ACTIVE** on `278273a` (forward deploy pending, approval-gated)
-**Last updated:** 2026-11-26 01:44 UTC
+**Last updated:** 2026-11-26 14:47 UTC
 
 ---
 
@@ -27,13 +27,13 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 | M04-C | M04     | Hourly auto-retry acceptance                           | `DONE`              | `m04-webhook-polling`  | NLO_AUTO_RETRY=1, 5000ms             |
 | M04-D | M04     | Artifact download + checksum verification              | `DONE`              | `m04-webhook-polling`  | SHA-256 verified                     |
 | M04-E | M04     | Webhook redelivery (G9 admin view if missing)          | `DONE`              | `m04-webhook-polling`  | Delivery log, no leak                |
-| M05-A | M05     | Durable recovery testing (crash-mid-podcast)           | `TODO`              | `m05-durable-recovery` | Kill -9 → restart → resume           |
-| M05-B | M05     | Job lock verification                                  | `TODO`              | `m05-durable-recovery` | Settle-once, stand-down              |
-| M05-C | M05     | Worker restart recovery                                | `TODO`              | `m05-durable-recovery` | No duplicate execution               |
-| M05-D | M05     | Safe retry + checkpoint + idempotency                  | `TODO`              | `m05-durable-recovery` | Ambiguous never auto-retry           |
-| M05-E | M05     | Fault injection (isolated env)                         | `TODO`              | `m05-durable-recovery` | Prove no data loss                   |
-| M05-F | M05     | Fix R-1 (`refresh()` return → stand down)              | `TODO`              | `m05-durable-recovery` | Only if defect proven                |
-| M05-G | M05     | Fix flaky test B-M00-1                                 | `TODO`              | `m05-durable-recovery` | Platform-tolerant assertion          |
+| M05-A | M05     | Durable recovery testing (crash-mid-podcast)           | `DONE`              | `m05-durable-recovery` | Crash/restart/DB-reopen verified     |
+| M05-B | M05     | Job lock verification                                  | `DONE`              | `m05-durable-recovery` | Settle-once, stand-down verified     |
+| M05-C | M05     | Worker restart recovery                                | `DONE`              | `m05-durable-recovery` | No duplicate execution verified      |
+| M05-D | M05     | Safe retry + checkpoint + idempotency                  | `DONE`              | `m05-durable-recovery` | Ambiguous never auto-retry verified  |
+| M05-E | M05     | Fault injection (isolated env)                         | `DONE`              | `m05-durable-recovery` | 9 scenarios, no data loss            |
+| M05-F | M05     | Fix R-1 (`refresh()` return → stand down)              | `DONE`              | `m05-durable-recovery` | Defect proven + fixed (Risk A)       |
+| M05-G | M05     | Fix flaky test B-M00-1                                 | `TODO`              | `m05-durable-recovery` | Pre-existing libuv flake, deferred   |
 | M07-A | M07     | MCP server: `/mcp` Streamable-HTTP endpoint            | `TODO`              | `m07-mcp`              | 9 tools, Bearer token auth           |
 | M07-B | M07     | MCP tool schemas (JSON Schema per tool)                | `TODO`              | `m07-mcp`              | Match REST routes                    |
 | M07-C | M07     | MCP protocol test with Mock Provider                   | `TODO`              | `m07-mcp`              | `tools/list` + tool calls            |
@@ -140,20 +140,20 @@ reflects **independence** (no shared state), not simultaneous execution.
 
 ## 6. Mission Log
 
-| Mission        | Start      | End        | Commit(s)     | Report                            | Verdict                |
-| -------------- | ---------- | ---------- | ------------- | --------------------------------- | ---------------------- |
-| M00            | 2026-11-26 | 2026-11-26 | `08c1848`     | `NLO-M00-PRODUCT-GAP-ANALYSIS.md` | PASS (accepted)        |
-| M00-Correction | 2026-11-26 | 2026-11-26 | (this commit) | §14 addendum in M00 report        | Production re-verified |
-| M01            | —          | —          | —             | —                                 | —                      |
-| M03            | —          | —          | —             | —                                 | —                      |
-| M04            | —          | —          | —             | —                                 | —                      |
-| M05            | —          | —          | —             | —                                 | —                      |
-| M07            | —          | —          | —             | —                                 | —                      |
-| M09            | —          | —          | —             | —                                 | —                      |
-| M08            | —          | —          | —             | —                                 | —                      |
-| M06            | —          | —          | —             | —                                 | —                      |
-| M02            | —          | —          | —             | —                                 | —                      |
-| M10            | —          | —          | —             | —                                 | —                      |
+| Mission        | Start      | End        | Commit(s)     | Report                                  | Verdict                |
+| -------------- | ---------- | ---------- | ------------- | --------------------------------------- | ---------------------- |
+| M00            | 2026-11-26 | 2026-11-26 | `08c1848`     | `NLO-M00-PRODUCT-GAP-ANALYSIS.md`       | PASS (accepted)        |
+| M00-Correction | 2026-11-26 | 2026-11-26 | (this commit) | §14 addendum in M00 report              | Production re-verified |
+| M01            | —          | —          | —             | —                                       | —                      |
+| M03            | —          | —          | —             | —                                       | —                      |
+| M04            | 2026-11-26 | 2026-11-26 | `473db97`     | `NLO-M04-WEBHOOK-POLLING-ACCEPTANCE.md` | PASS (30/30, mock)     |
+| M05            | 2026-11-26 | 2026-11-26 | (this commit) | `NLO-M05-DURABLE-RECOVERY.md`           | PASS (17/17, mock)     |
+| M07            | —          | —          | —             | —                                       | —                      |
+| M09            | —          | —          | —             | —                                       | —                      |
+| M08            | —          | —          | —             | —                                       | —                      |
+| M06            | —          | —          | —             | —                                       | —                      |
+| M02            | —          | —          | —             | —                                       | —                      |
+| M10            | —          | —          | —             | —                                       | —                      |
 
 ---
 

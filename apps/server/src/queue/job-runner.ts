@@ -178,7 +178,18 @@ export class JobRunner {
       for (;;) {
         // NLO-P4-1C: renew the lease each attempt so a long multi-attempt run
         // (retries + podcast) never outlives its lock while it is alive.
-        locks?.refresh(jobId, this.lockTtlMs());
+        // M05 (risk A): HONOR the result. If the lease can no longer be
+        // renewed — another live instance stole the lock after it expired, or
+        // a fresh boot already cleared it — a second worker must stop driving
+        // this job (settle-once). The job is left as-is: recoverInFlight()
+        // re-queues non-terminal jobs, and the lock holder drives it forward.
+        if (locks && !locks.refresh(jobId, this.lockTtlMs())) {
+          this.d.log(
+            `lock: ${jobId} was lost mid-run (refresh failed); standing down to avoid double-driving`,
+          );
+          this.finalizeArchive(jobId, archive);
+          return this.d.jobs.getOrThrow(jobId);
+        }
         // --- select account (re-selected on every retry) -----------------
         // Note: after a RETRY_WAIT the status is ALREADY WAITING_FOR_ACCOUNT
         // (set by the retry path below); the state machine forbids a

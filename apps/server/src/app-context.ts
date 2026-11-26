@@ -244,18 +244,35 @@ export function createAppContext(config: AppConfig = loadConfig()): AppContext {
 
   const queue = new Queue(runner, 500, (msg) => console.log(`[nlo:queue] ${msg}`));
 
-  // NLO-P4-1C: clear durable job locks left by a previous (crashed) run
-  // BEFORE re-queuing in-flight jobs — otherwise a dead instance's lock
-  // would wedge every recovered job (F-C4).
-  const cleared = lock.resetAll();
+  // M05 (risk B): clear only EXPIRED job locks left by a previous (crashed)
+  // run, BEFORE re-queuing in-flight jobs. A dead instance's lock is
+  // expired by the time the new process boots, so it is cleared and the
+  // recovered job is re-acquirable (F-C4) — but a lock still held by a
+  // LIVE, concurrent instance is preserved, so boot never deletes a valid
+  // lock (settle-once holds across instances).
+  const cleared = lock.resetExpired();
   if (cleared > 0) {
-    console.log(`[nlo] cleared ${cleared} stale job lock(s) from a previous run`);
+    console.log(`[nlo] cleared ${cleared} expired job lock(s) from a previous run`);
   }
 
   // On boot, recover in-flight jobs from a previous run.
   const recovered = jobs.recoverInFlight();
   if (recovered.length > 0) {
     console.log(`[nlo] recovered ${recovered.length} in-flight job(s) to QUEUED`);
+  }
+  // M05 (checkpoint): settle any pipeline stage left `in_progress` by the
+  // crashed run. A yield/restart leaves the open stage as the resume
+  // checkpoint; without this, the row would remain in_progress forever and
+  // the recovery surface (and any stage audit) would show a phantom
+  // in-flight stage. recoverOpen() marks it failed ("interrupted by
+  // restart") while PRESERVING the external operation id, so a resumed
+  // attempt reconciles the external op instead of blindly re-submitting.
+  let settledStages = 0;
+  for (const id of recovered) {
+    settledStages += stages.recoverOpen(id);
+  }
+  if (settledStages > 0) {
+    console.log(`[nlo] settled ${settledStages} open stage checkpoint(s) from a previous run`);
   }
 
   queue.start();

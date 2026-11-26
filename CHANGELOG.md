@@ -8,6 +8,26 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-26] — Mission M05: Durable Job Recovery — **COMPLETED (MOCK-VERIFIED)**
+
+### Fixed (production — durable recovery)
+
+- **`apps/server/src/queue/job-runner.ts`** — Risk A: the `locks.refresh(jobId, ttl)` result was previously ignored, so a worker could continue driving a job after losing its lock to another worker. The runner now **stands down** (finalizes the archive and returns the current job state without settling) when the refresh fails, preventing double-driving.
+- **`apps/server/src/domain/jobs.lock.ts`** — Risk B: new `resetExpired()` method that deletes only **expired** locks (`expires_at < now`). Previously, boot recovery called `resetAll()` which wiped all locks, including a valid (live) lock held by a concurrently-running worker.
+- **`apps/server/src/app-context.ts`** — Boot recovery now calls `lock.resetExpired()` instead of `lock.resetAll()`, and settles orphaned stage rows via `stages.recoverOpen(jobId)` for each recovered job (prevents a stage row from being permanently stuck in the `running` state).
+- **`apps/server/src/api/routes/health.ts`** — AC #8: `/api/health/ready` now includes `jobs.byStatus` and `jobs.needsAttention` (count of `NEEDS_ATTENTION` jobs), giving operators a programmatic way to detect jobs requiring manual intervention.
+
+### Added
+
+- **`apps/server/test/durable-recovery.test.ts`** — 17 tests covering all 8 acceptance criteria (AC #1–#8) and 9 fault-injection scenarios (worker crash, stale lock, lock-refresh-failure mid-run, duplicate submit, DB reopen, provider timeout/ambiguous, proxy failure, 0-byte artifact, lock TTL math). All use a mock provider with an isolated SQLite DB.
+- **[`docs/reports/NLO-M05-DURABLE-RECOVERY.md`](docs/reports/NLO-M05-DURABLE-RECOVERY.md)** — Full M05 acceptance report.
+
+### Verified (mock level — Live NOT verified)
+
+- 17/17 M05 tests passed (8 AC + 9 fault injection).
+- Full regression suite: `npm run typecheck` (all 3 workspaces) ✅, `npm run lint` ✅, `npm run format:check` ✅, `npm test` 373 passed / 1 failed (pre-existing flaky Windows libuv assertion in `e2e-text-to-podcast.test.ts`, backlog B-M00-1, unrelated to M05), `npm run build` ✅.
+- Recovery contract verified: safe retry for non-ambiguous failures, no auto-retry for ambiguous failures (→ NEEDS_ATTENTION), persisted external task IDs are reused (no duplicate submit), terminal jobs are never re-run, jobs remain trackable after restart.
+
 ## [2026-11-26] — Mission M04: Webhook Delivery & Polling Acceptance — **COMPLETED (MOCK-VERIFIED)**
 
 ### Added
