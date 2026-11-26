@@ -148,7 +148,7 @@ reflects **independence** (no shared state), not simultaneous execution.
 | M03            | —          | —          | —             | —                                       | —                      |
 | M04            | 2026-11-26 | 2026-11-26 | `473db97`     | `NLO-M04-WEBHOOK-POLLING-ACCEPTANCE.md` | PASS (30/30, mock)     |
 | M05            | 2026-11-26 | 2026-11-26 | (this commit) | `NLO-M05-DURABLE-RECOVERY.md`           | PASS (17/17, mock)     |
-| M07            | 2026-11-26 | 2026-11-26 | (this commit) | `NLO-M07-MCP-IMPLEMENTATION.md`         | PASS (65/65, mock)     |
+| M07            | 2026-11-26 | 2026-11-26 | `78a85ad`     | `NLO-M07-MCP-IMPLEMENTATION.md`         | PASS (65/65, mock)     |
 | M09            | —          | —          | —             | —                                       | —                      |
 | M08            | —          | —          | —             | —                                       | —                      |
 | M06            | —          | —          | —             | —                                       | —                      |
