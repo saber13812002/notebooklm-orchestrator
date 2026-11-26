@@ -15,11 +15,11 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 
 | ID  | Mission | Task | Status | Branch/Worktree | Notes |
 |-----|---------|------|--------|-----------------|-------|
-| M01-A | M01 | Diagnose + repair Python venv `0xC0000006` | `TODO` | `m01-live-env` | Windows spawn failure; recreate venv |
-| M01-B | M01 | Install/verify FFmpeg (`NLO_FFMPEG_BIN`) | `TODO` | `m01-live-env` | MP3 transcode prerequisite |
-| M01-C | M01 | Verify worker ping/validate locally | `TODO` | `m01-live-env` | After venv repair |
-| M01-D | M01 | Check Google accounts (within existing permission) | `TODO` | `m01-live-env` | 3 stored sessions; verify only |
-| M01-E | M01 | Diagnose + fix `no_account` cause | `TODO` | `m01-live-env` | Prerequisite for live provider |
+| M01-A | M01 | Diagnose + repair Python venv `0xC0000006` | `DONE` | `m01-live-env` | venv functional; `0xC0000006` not reproducible |
+| M01-B | M01 | Install/verify FFmpeg (`NLO_FFMPEG_BIN`) | `BLOCKED` | `m01-live-env` | Absent; optional (WAV fallback); defer to M02 |
+| M01-C | M01 | Verify worker ping/validate locally | `DONE` | `m01-live-env` | ping → ok:true, v0.8.5, playwright:true |
+| M01-D | M01 | Check Google accounts (within existing permission) | `DONE` | `m01-live-env` | 3 accounts: 1 ACTIVE+default, all disabled |
+| M01-E | M01 | Diagnose + fix `no_account` cause | `BLOCKED` | `m01-live-env` | Root cause: all accounts enabled=0; fix needs owner |
 | M03-A | M03 | External REST client acceptance (cURL/Python/Node) | `TODO` | `m03-rest-acceptance` | Create→poll→download→webhook |
 | M03-B | M03 | Fix any contract drift found | `TODO` | `m03-rest-acceptance` | Acceptance, not rewrite |
 | M04-A | M04 | Webhook delivery acceptance (HMAC, retry, dead-letter) | `TODO` | `m04-webhook-polling` | Real receiver, 5xx retry |
@@ -143,7 +143,7 @@ reflects **independence** (no shared state), not simultaneous execution.
 |---------|-------|-----|-----------|--------|---------|
 | M00 | 2026-11-26 | 2026-11-26 | `08c1848` | `NLO-M00-PRODUCT-GAP-ANALYSIS.md` | PASS (accepted) |
 | M00-Correction | 2026-11-26 | 2026-11-26 | (this commit) | §14 addendum in M00 report | Production re-verified |
-| M01 | — | — | — | — | — |
+| M01 | 2026-11-26 | 2026-11-26 | (m01-live-env) | `NLO-M01-LIVE-ENVIRONMENT-ASSESSMENT.md` | PASS (worker verified; account enablement BLOCKED on owner) |
 | M03 | — | — | — | — | — |
 | M04 | — | — | — | — | — |
 | M05 | — | — | — | — | — |
