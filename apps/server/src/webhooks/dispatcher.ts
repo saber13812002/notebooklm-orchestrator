@@ -306,7 +306,7 @@ export class WebhookDispatcher {
       (permanent ? `http ${status} (client rejected)` : `http ${status ?? "?"} (retryable)`);
     const attempts = d.attempts + 1;
     if (permanent || attempts >= this.maxAttempts) {
-      this.deliveries.markDead(d.id, lastError, status);
+      this.deliveries.markDead(d.id, lastError, status, attempts);
       this.log(`delivery ${d.id} dead: ${lastError}`);
       return;
     }

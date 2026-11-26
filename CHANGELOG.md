@@ -8,6 +8,34 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-26] — Mission M04: Webhook Delivery & Polling Acceptance — **COMPLETED (MOCK-VERIFIED)**
+
+### Added
+
+- **[`docs/reports/NLO-M04-WEBHOOK-POLLING-ACCEPTANCE.md`](docs/reports/NLO-M04-WEBHOOK-POLLING-ACCEPTANCE.md)** — Full webhook acceptance report: 30/30 checks passed (mock-verified). Covers endpoint CRUD, HMAC-signed manual test delivery, 5xx retry with exponential backoff (2s→4s→8s→success at t=13s, attempts=4), 4xx dead-letter, manual job polling, artifact SHA-256 checksum, requeue, delivery log (no secret/payload leak), and job events.
+
+### Changed (production — delivery attempt accounting)
+
+- **`apps/server/src/domain/webhooks.repo.ts`** — `markDelivered` now does `attempts = attempts + 1` so the delivery log reflects the total attempts _including the final successful one_; `markDead` gained an optional `attempts` param to record the final attempt count on dead letters.
+- **`apps/server/src/webhooks/dispatcher.ts`** — passes the final `attempts` value to `markDead` so dead-letter rows carry the same attempt count as delivered rows. This makes the G9 delivery log's `attempts` field accurate for both delivered and dead letters.
+  - Covered by the existing `webhooks.test.ts` suite (357 server tests pass) and the acceptance script's "delivery log shows 4 attempts" check.
+
+### Fixed (acceptance harness only)
+
+- **`docs/api/examples/webhook-acceptance.sh`** — Six root-cause fixes in the acceptance harness:
+  1. Harness now starts the webhook dispatcher (`ctx.webhooks.dispatcher.start()`)
+  2. Section 5 uses a separate dead-letter endpoint (no interference with section 4 retries)
+  3. Receiver: per-key `failState` Map (no global-mode-state race)
+  4. Receiver: `consumeFail` lazily initializes state
+  5. Receiver: `mode=reset` trigger to clear in-memory state before section 4
+  6. **`py()` helper**: removed `|| echo ""` that masked python3's exit code (the final blocker — caused the polling loop to `break` after the first iteration)
+
+### Verified (mock level — Live NOT verified)
+
+- 30/30 acceptance checks passed: CRUD, HMAC, 5xx-retry→success, 4xx-dead-letter, polling, artifact checksum, requeue, delivery log, job events.
+- Backoff pattern confirmed: 2s → 4s → 8s (exponential, base 2000ms).
+- Regression suite green: `npm run typecheck` (all workspaces), `npm run lint`, `npm test` (shared 128 + server 357 + web 30 = 515 tests), `npm run build`.
+
 ## [2026-11-26] — Mission M00 CORRECTION: Production re-verification + continuous execution contract
 
 ### Fixed

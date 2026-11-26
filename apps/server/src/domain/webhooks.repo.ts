@@ -219,13 +219,16 @@ export class WebhookDeliveriesRepo {
     return row ? this.map(row as Record<string, unknown>) : null;
   }
 
-  /** Exactly-once settlement: only flips a PENDING row. */
+  /** Exactly-once settlement: only flips a PENDING row. Bumps the attempt
+   *  count so the delivery log reflects the total attempts including the
+   *  final successful one. */
   markDelivered(id: string, lastStatus: number): void {
     const now = this.db.now();
     this.db.raw
       .prepare(
         `UPDATE webhook_deliveries
-         SET status = 'delivered', last_status = ?, last_attempt_at = ?, delivered_at = ?
+         SET status = 'delivered', last_status = ?, last_attempt_at = ?, delivered_at = ?,
+             attempts = attempts + 1
          WHERE id = ? AND status = 'pending'`,
       )
       .run(lastStatus, now, now, id);
@@ -246,15 +249,31 @@ export class WebhookDeliveriesRepo {
   }
 
   /** Pending -> dead (permanent failure or attempts exhausted). */
-  markDead(id: string, lastError: string, lastStatus: number | null = null): void {
+  markDead(
+    id: string,
+    lastError: string,
+    lastStatus: number | null = null,
+    attempts?: number,
+  ): void {
     const now = this.db.now();
-    this.db.raw
-      .prepare(
-        `UPDATE webhook_deliveries
-         SET status = 'dead', last_status = ?, last_error = ?, last_attempt_at = ?, dead_at = ?
-         WHERE id = ? AND status = 'pending'`,
-      )
-      .run(lastStatus, lastError, now, now, id);
+    if (attempts != null) {
+      this.db.raw
+        .prepare(
+          `UPDATE webhook_deliveries
+           SET status = 'dead', last_status = ?, last_error = ?, last_attempt_at = ?, dead_at = ?,
+               attempts = ?
+           WHERE id = ? AND status = 'pending'`,
+        )
+        .run(lastStatus, lastError, now, now, attempts, id);
+    } else {
+      this.db.raw
+        .prepare(
+          `UPDATE webhook_deliveries
+           SET status = 'dead', last_status = ?, last_error = ?, last_attempt_at = ?, dead_at = ?
+           WHERE id = ? AND status = 'pending'`,
+        )
+        .run(lastStatus, lastError, now, now, id);
+    }
   }
 
   /** Delivery log (newest first). NO payload, NO secrets. */
