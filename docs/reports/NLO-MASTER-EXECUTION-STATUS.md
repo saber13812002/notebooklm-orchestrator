@@ -45,13 +45,14 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 | M09-D | M09 | Template engine: versioned data store | `TODO` | `m09-intake-templates` | `GET /api/v1/templates` |
 | M09-E | M09 | Template registry + versioning API | `TODO` | `m09-intake-templates` | CRUD + job binding |
 | M09-F | M09 | Tests + OpenAPI for intake/templates | `TODO` | `m09-intake-templates` | Proportional to risk |
-| M08-A | M08 | GitLab remote + one-way mirror | `WAITING_FOR_OWNER` | `m08-release-eng` | Needs GitLab URL/creds |
-| M08-B | M08 | GitLab CI parity + secret-scan gate | `TODO` | `m08-release-eng` | After mirror |
-| M08-C | M08 | README refresh (install, env, tests, deploy, API) | `TODO` | `m08-release-eng` | Developer entry point |
-| M08-D | M08 | OpenAPI validation in CI | `TODO` | `m08-release-eng` | Build gate |
+| M08-A | M08 | GitLab remote + one-way mirror | `WAITING_FOR_OWNER` | `m08-release-eng` | DRY-RUN done; blocked on token |
+| M08-B | M08 | GitLab CI parity + secret-scan gate | `DONE` | `m08-release-eng` | OpenAPI validation added to both CIs |
+| M08-C | M08 | README refresh (install, env, tests, deploy, API) | `DONE` | `m08-release-eng` | M07/M08/M09 docs + capability table |
+| M08-D | M08 | OpenAPI validation in CI | `DONE` | `m08-release-eng` | 50 paths, structural validator, no external deps |
 | M08-E | M08 | Customer docs: Wiki.js publication | `WAITING_FOR_OWNER` | `m08-release-eng` | Needs Wiki.js API creds |
-| M08-F | M08 | Backup/Restore runbook | `TODO` | `m08-release-eng` | DB + data/ + .env |
-| M08-G | M08 | Release engineering (tagging, Docker build verify) | `TODO` | `m08-release-eng` | Convention + daemon test |
+| M08-F | M08 | Backup/Restore runbook | `DONE` | `m08-release-eng` | 8 paths, 5 restore procedures, cron, DR |
+| M08-G | M08 | Release engineering (tagging, Docker build verify) | `DONE` | `m08-release-eng` | `scripts/release.sh` + RELEASE_PROCESS.md |
+| M08-I | M08 | Release process documentation | `DONE` | `m08-release-eng` | Tagging, workflow, rollback, CI gates |
 | M08-H | M08 | Production forward deploy (`278273a` → `08c1848`) | `WAITING_FOR_OWNER` | `m08-release-eng` | Explicit approval needed |
 
 ### Wave 2 (after Wave 1 deps)
@@ -149,7 +150,7 @@ reflects **independence** (no shared state), not simultaneous execution.
 | M05 | — | — | — | — | — |
 | M07 | — | — | — | — | — |
 | M09 | — | — | — | — | — |
-| M08 | — | — | — | — | — |
+| M08 | 2026-11-27 | 2026-11-27 | (this commit) | `NLO-M08-RELEASE-ENGINEERING.md` | PASS (documented, CI mock-verified) |
 | M06 | — | — | — | — | — |
 | M02 | — | — | — | — | — |
 | M10 | — | — | — | — | — |

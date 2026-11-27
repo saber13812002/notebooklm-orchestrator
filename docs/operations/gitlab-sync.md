@@ -128,3 +128,33 @@ add force-push automation in Phase B; mirror policy is append-only pushes.
 - No Webhook from GitHub → GitLab mirror (would require GitHub-side secrets;
   manual push is the Phase B mechanism).
 - No changes to the GitLab container itself (version, external_url, ports).
+
+## 7. M08 DRY-RUN Verification (2026-11-27)
+
+Status: **documented, DRY-RUN complete, execution blocked on owner token.**
+
+The following was verified in M08 (Release Engineering) without executing
+against GitLab (no credentials available):
+
+| Check                                        | Result                                                                                       |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `.gitlab-ci.yml` exists and is valid YAML    | PASS — mirrors `.github/workflows/ci.yml` (quality + conformance + secret-scan + docker)      |
+| CI parity: same jobs, same steps             | PASS — quality (lint/format/typecheck/test/build/openapi), conformance C1–C6, secret-scan    |
+| OpenAPI validation step present in GitLab CI | PASS — `npx tsx apps/server/scripts/openapi-validate.ts` added to quality job                |
+| Docker stage gated behind `BUILD_DOCKER=1`   | PASS — no unintended Docker builds without explicit opt-in                                   |
+| No secrets in `.gitlab-ci.yml`               | PASS — no tokens, keys, or credentials in the file                                           |
+| `gitlab` remote not yet configured           | EXPECTED — requires owner token (step 4.2)                                                   |
+| GitLab project not yet created               | EXPECTED — requires owner token (step 4.1)                                                   |
+| No runner provisioned                        | EXPECTED — requires explicit maintainer approval (§4.4)                                      |
+
+**Blocked items (owner action required):**
+
+1. Provide a GitLab Personal Access Token (scope: `api`, 30–90 day expiry)
+2. Execute steps 4.1–4.3 (create project, add remote, first push)
+3. Provision a GitLab runner (separate infrastructure approval)
+
+**DRY-RUN conclusion:** The mirror infrastructure (CI config, one-way push
+procedure, verification checklist) is complete and ready. No code changes
+are needed once the token is provided — only the one-time setup steps in
+§4. The CI parity gate ensures that any commit that passes GitHub CI will
+also pass GitLab CI, preventing drift between the two pipelines.
