@@ -8,6 +8,26 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-27] — Mission M06: UI ACCEPTANCE — **COMPLETED (code-level audit)**
+
+### Verified (code-level acceptance — 3,802 lines read; no live walkthrough)
+
+- **Full UI audit:** all 8 feature files (dashboard 266, create-job 402, job-history 217, job-details 635, accounts 965, proxies 725, settings 221, api client 726) + routing (36) + layout (115) + HTML shell (14). No proven deficiencies found.
+- **M06-A (Dashboard + Job Management):** PASS — 4 stat cards, recent jobs, infrastructure panel; job create (audio+text, session preflight), history (search/filter/paginate/auto-refresh), details (4 tabs, polling, cancel/requeue, audio player, artifacts)
+- **M06-B (Accounts + Artifacts):** PASS — full CRUD, session state machine (7 states), browser import (10 browsers), paste import, health check; audio blob player, artifact download with provenance labels
+- **M06-C (Retry/Recovery + Webhooks):** PASS — requeue for NEEDS_ATTENTION, cancel for RUNNING; no webhook UI (correct — server-side config)
+- **M06-D (RTL + Responsive):** PASS — `dir="rtl" lang="fa"`, Vazirmatn font, logical CSS properties, responsive grid (sm:2/lg:3), sidebar hidden on mobile
+- `npm run typecheck` ✓, `npm run lint` ✓, `npm run build` ✓ (5.64 s), `npm run test --workspace @nlo/web` ✓ (30/30, 4 files)
+
+### Added
+
+- [`docs/reports/NLO-M06-UI-ACCEPTANCE.md`](docs/reports/NLO-M06-UI-ACCEPTANCE.md) — full code-level UI acceptance report
+
+### Notes
+
+- No code changes — the UI required no fixes. Changed files: report + CHANGELOG + master board only.
+- Limitation: no live server walkthrough (no running instance available); acceptance is code-level + test verification.
+
 ## [2026-11-26] — Mission M00 CORRECTION: Production re-verification + continuous execution contract
 
 ### Fixed

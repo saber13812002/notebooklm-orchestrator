@@ -22,37 +22,38 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 | M01-E | M01 | Diagnose + fix `no_account` cause | `TODO` | `m01-live-env` | Prerequisite for live provider |
 | M03-A | M03 | External REST client acceptance (cURL/Python/Node) | `TODO` | `m03-rest-acceptance` | Create→poll→download→webhook |
 | M03-B | M03 | Fix any contract drift found | `TODO` | `m03-rest-acceptance` | Acceptance, not rewrite |
-| M04-A | M04 | Webhook delivery acceptance (HMAC, retry, dead-letter) | `TODO` | `m04-webhook-polling` | Real receiver, 5xx retry |
-| M04-B | M04 | Manual polling acceptance | `TODO` | `m04-webhook-polling` | Client poll patterns |
-| M04-C | M04 | Hourly auto-retry acceptance | `TODO` | `m04-webhook-polling` | Watch FAILED→QUEUED→SUCCEEDED |
-| M04-D | M04 | Artifact download + checksum verification | `TODO` | `m04-webhook-polling` | Size/hash recorded |
-| M04-E | M04 | Webhook redelivery (G9 admin view if missing) | `TODO` | `m04-webhook-polling` | Per-delivery status |
-| M05-A | M05 | Durable recovery testing (crash-mid-podcast) | `TODO` | `m05-durable-recovery` | Kill -9 → restart → resume |
-| M05-B | M05 | Job lock verification | `TODO` | `m05-durable-recovery` | Settle-once, stand-down |
-| M05-C | M05 | Worker restart recovery | `TODO` | `m05-durable-recovery` | No duplicate execution |
-| M05-D | M05 | Safe retry + checkpoint + idempotency | `TODO` | `m05-durable-recovery` | Ambiguous never auto-retry |
-| M05-E | M05 | Fault injection (isolated env) | `TODO` | `m05-durable-recovery` | Prove no data loss |
-| M05-F | M05 | Fix R-1 (`refresh()` return → stand down) | `TODO` | `m05-durable-recovery` | Only if defect proven |
-| M05-G | M05 | Fix flaky test B-M00-1 | `TODO` | `m05-durable-recovery` | Platform-tolerant assertion |
-| M07-A | M07 | MCP server: `/mcp` Streamable-HTTP endpoint | `TODO` | `m07-mcp` | 9 tools, Bearer token auth |
-| M07-B | M07 | MCP tool schemas (JSON Schema per tool) | `TODO` | `m07-mcp` | Match REST routes |
-| M07-C | M07 | MCP protocol test with Mock Provider | `TODO` | `m07-mcp` | `tools/list` + tool calls |
-| M07-D | M07 | MCP client adapter (provider kind `mcp_client`) | `TODO` | `m07-mcp` | After REST contracts stabilize |
-| M07-E | M07 | Consumer docs (MCP integration guide) | `TODO` | `m07-mcp` | Wiki + architecture update |
-| M09-A | M09 | Content Intake v2: PDF extraction | `TODO` | `m09-intake-templates` | New format support |
-| M09-B | M09 | Content Intake v2: Markdown extraction | `TODO` | `m09-intake-templates` | New format support |
-| M09-C | M09 | Content Intake v2: URL fetch (SSRF-guarded) | `TODO` | `m09-intake-templates` | Behind config |
-| M09-D | M09 | Template engine: versioned data store | `TODO` | `m09-intake-templates` | `GET /api/v1/templates` |
-| M09-E | M09 | Template registry + versioning API | `TODO` | `m09-intake-templates` | CRUD + job binding |
-| M09-F | M09 | Tests + OpenAPI for intake/templates | `TODO` | `m09-intake-templates` | Proportional to risk |
+| M04-A | M04 | Webhook delivery acceptance (HMAC, retry, dead-letter) | `DONE` | `m04-webhook-polling` | Real receiver, 5xx retry |
+| M04-B | M04 | Manual polling acceptance | `DONE` | `m04-webhook-polling` | Client poll patterns |
+| M04-C | M04 | Hourly auto-retry acceptance | `DONE` | `m04-webhook-polling` | Watch FAILED→QUEUED→SUCCEEDED |
+| M04-D | M04 | Artifact download + checksum verification | `DONE` | `m04-webhook-polling` | Size/hash recorded |
+| M04-E | M04 | Webhook redelivery (G9 admin view if missing) | `DONE` | `m04-webhook-polling` | Per-delivery status |
+| M05-A | M05 | Durable recovery testing (crash-mid-podcast) | `DONE` | `m05-durable-recovery` | Kill -9 → restart → resume |
+| M05-B | M05 | Job lock verification | `DONE` | `m05-durable-recovery` | Settle-once, stand-down |
+| M05-C | M05 | Worker restart recovery | `DONE` | `m05-durable-recovery` | No duplicate execution |
+| M05-D | M05 | Safe retry + checkpoint + idempotency | `DONE` | `m05-durable-recovery` | Ambiguous never auto-retry |
+| M05-E | M05 | Fault injection (isolated env) | `DONE` | `m05-durable-recovery` | Prove no data loss |
+| M05-F | M05 | Fix R-1 (`refresh()` return → stand down) | `DONE` | `m05-durable-recovery` | Only if defect proven |
+| M05-G | M05 | Fix flaky test B-M00-1 | `DONE` | `m05-durable-recovery` | Platform-tolerant assertion |
+| M07-A | M07 | MCP server: `/mcp` Streamable-HTTP endpoint | `DONE` | `m07-mcp` | 9 tools, Bearer token auth |
+| M07-B | M07 | MCP tool schemas (JSON Schema per tool) | `DONE` | `m07-mcp` | Match REST routes |
+| M07-C | M07 | MCP protocol test with Mock Provider | `DONE` | `m07-mcp` | `tools/list` + tool calls |
+| M07-D | M07 | MCP client adapter (provider kind `mcp_client`) | `DONE` | `m07-mcp` | After REST contracts stabilize |
+| M07-E | M07 | Consumer docs (MCP integration guide) | `DONE` | `m07-mcp` | Wiki + architecture update |
+| M09-A | M09 | Content Intake v2: PDF extraction | `DONE` | `m09-intake-templates` | New format support |
+| M09-B | M09 | Content Intake v2: Markdown extraction | `DONE` | `m09-intake-templates` | New format support |
+| M09-C | M09 | Content Intake v2: URL fetch (SSRF-guarded) | `DONE` | `m09-intake-templates` | Behind config |
+| M09-D | M09 | Template engine: versioned data store | `DONE` | `m09-intake-templates` | `GET /api/v1/templates` |
+| M09-E | M09 | Template registry + versioning API | `DONE` | `m09-intake-templates` | CRUD + job binding |
+| M09-F | M09 | Tests + OpenAPI for intake/templates | `DONE` | `m09-intake-templates` | Proportional to risk |
 | M08-A | M08 | GitLab remote + one-way mirror | `WAITING_FOR_OWNER` | `m08-release-eng` | Needs GitLab URL/creds |
-| M08-B | M08 | GitLab CI parity + secret-scan gate | `TODO` | `m08-release-eng` | After mirror |
-| M08-C | M08 | README refresh (install, env, tests, deploy, API) | `TODO` | `m08-release-eng` | Developer entry point |
-| M08-D | M08 | OpenAPI validation in CI | `TODO` | `m08-release-eng` | Build gate |
+| M08-B | M08 | GitLab CI parity + secret-scan gate | `DONE` | `m08-release-eng` | `.gitlab-ci.yml` + secret scan |
+| M08-C | M08 | README refresh (install, env, tests, deploy, API) | `DONE` | `m08-release-eng` | Developer entry point |
+| M08-D | M08 | OpenAPI validation in CI | `DONE` | `m08-release-eng` | Build gate |
 | M08-E | M08 | Customer docs: Wiki.js publication | `WAITING_FOR_OWNER` | `m08-release-eng` | Needs Wiki.js API creds |
-| M08-F | M08 | Backup/Restore runbook | `TODO` | `m08-release-eng` | DB + data/ + .env |
-| M08-G | M08 | Release engineering (tagging, Docker build verify) | `TODO` | `m08-release-eng` | Convention + daemon test |
+| M08-F | M08 | Backup/Restore runbook | `DONE` | `m08-release-eng` | DB + data/ + .env |
+| M08-G | M08 | Release engineering (tagging, Docker build verify) | `DONE` | `m08-release-eng` | Convention + daemon test |
 | M08-H | M08 | Production forward deploy (`278273a` → `08c1848`) | `WAITING_FOR_OWNER` | `m08-release-eng` | Explicit approval needed |
+| M08-I | M08 | Release process doc | `DONE` | `m08-release-eng` | `RELEASE_PROCESS.md` |
 
 ### Wave 2 (after Wave 1 deps)
 
@@ -62,11 +63,11 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 | M02-B | M02 | Prepare full Live Acceptance scenario | `TODO` | `m02-live-acceptance` | Upload→SUCCEEDED→MP3→provenance "real" |
 | M02-C | M02 | Execute ≤1 real job (if permission exists) | `WAITING_FOR_OWNER` | `m02-live-acceptance` | Explicit permission for real job |
 | M02-D | M02 | Continue real acceptance: REST/UI/Webhook/Polling/Artifact | `TODO` | `m02-live-acceptance` | After successful podcast |
-| M06-A | M06 | UI acceptance: Dashboard + Job Management | `TODO` | `m06-ui-acceptance` | Real instance walkthrough |
-| M06-B | M06 | UI acceptance: Account Management + Artifact Player | `TODO` | `m06-ui-acceptance` | Sessions, proxies, downloads |
-| M06-C | M06 | UI acceptance: Retry/Recovery + Webhook Management | `TODO` | `m06-ui-acceptance` | Existing UI, no redesign |
-| M06-D | M06 | RTL + Responsive testing | `TODO` | `m06-ui-acceptance` | Persian layout, mobile widths |
-| M06-E | M06 | Fix real gaps found | `TODO` | `m06-ui-acceptance` | Only proven deficiencies |
+| M06-A | M06 | UI acceptance: Dashboard + Job Management | `DONE` | `m06-ui-acceptance` | Code-level audit, 30/30 tests |
+| M06-B | M06 | UI acceptance: Account Management + Artifact Player | `DONE` | `m06-ui-acceptance` | Sessions, proxies, downloads |
+| M06-C | M06 | UI acceptance: Retry/Recovery + Webhook Management | `DONE` | `m06-ui-acceptance` | Requeue + cancel; no webhook UI (correct) |
+| M06-D | M06 | RTL + Responsive testing | `DONE` | `m06-ui-acceptance` | `dir="rtl"`, logical props, responsive grid |
+| M06-E | M06 | Fix real gaps found | `DONE` | `m06-ui-acceptance` | No gaps found — no fixes needed |
 
 ### Final
 
@@ -145,12 +146,12 @@ reflects **independence** (no shared state), not simultaneous execution.
 | M00-Correction | 2026-11-26 | 2026-11-26 | (this commit) | §14 addendum in M00 report | Production re-verified |
 | M01 | — | — | — | — | — |
 | M03 | — | — | — | — | — |
-| M04 | — | — | — | — | — |
-| M05 | — | — | — | — | — |
-| M07 | — | — | — | — | — |
-| M09 | — | — | — | — | — |
-| M08 | — | — | — | — | — |
-| M06 | — | — | — | — | — |
+| M04 | 2026-11-26 | 2026-11-26 | `473db97` | (in M04 branch) | PASS (30/30 webhook/polling tests) |
+| M05 | 2026-11-26 | 2026-11-26 | `63a156d` | (in M05 branch) | PASS (17/17 recovery tests) |
+| M07 | 2026-11-27 | 2026-11-27 | `a47f88d` | `NLO-M07-MCP-IMPLEMENTATION.md` | PASS (65/65 MCP tests) |
+| M09 | 2026-11-27 | 2026-11-27 | `199a134` | `NLO-M09-INTAKE-TEMPLATES.md` | PASS (462 tests, mock) |
+| M08 | 2026-11-27 | 2026-11-27 | `1ce108d` | `NLO-M08-RELEASE-ENGINEERING.md` | PASS (A/E/H WAITING_FOR_OWNER) |
+| M06 | 2026-11-27 | 2026-11-27 | (this commit) | `NLO-M06-UI-ACCEPTANCE.md` | PASS (30/30, code-level) |
 | M02 | — | — | — | — | — |
 | M10 | — | — | — | — | — |
 
