@@ -3,7 +3,7 @@ import type { CapabilityLevel } from "./types.js";
 /** Audio formats the app layer accepts on the audio job path (config-restricted at runtime). */
 export const AUDIO_INPUT_FORMATS = ["wav", "mp3", "m4a", "ogg", "flac"] as const;
 /** Document formats accepted on the file path (validated/extracted to text). */
-export const DOCUMENT_INPUT_FORMATS = ["txt", "docx", "srt"] as const;
+export const DOCUMENT_INPUT_FORMATS = ["txt", "docx", "srt", "md", "pdf"] as const;
 /** Every input format the unified workflow answers for ("text" = plain JSON text). */
 export const ALL_INPUT_FORMATS = [
   "text",

@@ -237,6 +237,16 @@ export class PythonWorkerProvider implements NotebookLMProvider {
         note: "extracted to plain text in the app layer (mammoth), submitted via sources.add_text",
       },
       {
+        format: "md",
+        level: live,
+        note: "submitted verbatim as a text source (sources.add_text)",
+      },
+      {
+        format: "pdf",
+        level: live,
+        note: "extracted to plain text in the app layer (pypdf), submitted via sources.add_text",
+      },
+      {
         format: "wav",
         level: live,
         note: "live-verified real NotebookLM upload 2026-11-06",

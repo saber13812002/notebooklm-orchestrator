@@ -202,6 +202,26 @@ export interface JobInput {
     format?: "deep_dive" | "brief" | "critique" | "debate" | null;
     length?: "short" | "default" | "long" | null;
   } | null;
+  /**
+   * M09: content template applied to this job (id + frozen version).
+   * Null when no template is used (plain notebook workflow).
+   */
+  template?: {
+    id: string;
+    version: number;
+  } | null;
+  /**
+   * B-P3-3: LLM metadata enrichment (best-effort, non-fatal).
+   * Null when enrichment was skipped (LLM unreachable/timeout/invalid output).
+   */
+  enrichment?: {
+    schemaVersion: 1;
+    summary: string;
+    topics: string[];
+    language: string | null;
+    suggestedTitle: string;
+    entityConfidence: number;
+  } | null;
   preferredAccountId: string | null;
   preferredNodeId: string | null;
 }

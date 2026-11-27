@@ -17,6 +17,12 @@ export interface AppConfig {
    * "txt,docx,srt".
    */
   allowedDocumentExtensions: string[];
+  /**
+   * M09 (B-P3-2): when true, PDF uploads are accepted and text is extracted
+   * via a Python `pypdf` subprocess. Default false: PDF is not in the allowed
+   * document extensions. Markdown (.md) is always accepted (verbatim read).
+   */
+  pdfExtraction: boolean;
   liveTestsEnabled: boolean;
   /** SSRF allowlist for health checks (host[:port] entries). */
   healthAllowlist: string[];
@@ -113,6 +119,14 @@ export interface AppConfig {
   webhookIntervalMs: number;
   /** NLO-P2 (webhooks): per-delivery HTTP timeout (ms). */
   webhookRequestTimeoutMs: number;
+  /**
+   * M09 (B-P3-3): when true, text/document sources are enriched with LLM-
+   * generated metadata (summary, topics, language, suggestedTitle,
+   * entityConfidence) via the internal LLM proxy. Best-effort: failure never
+   * fails a job. Default false (opt-in; the LLM proxy may not be reachable
+   * in all environments).
+   */
+  llmEnrichmentEnabled: boolean;
 }
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..", "..");
@@ -205,7 +219,9 @@ export function loadConfig(overrides: Partial<Record<string, string>> = {}): App
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
 
-  const allowedDocumentExtensions = (env("NLO_ALLOWED_DOCUMENT_EXTENSIONS") ?? "txt,docx,srt")
+  const pdfExtraction = boolEnv(env, "NLO_PDF_EXTRACTION", false);
+  const defaultDocExts = pdfExtraction ? "txt,docx,srt,md,pdf" : "txt,docx,srt,md";
+  const allowedDocumentExtensions = (env("NLO_ALLOWED_DOCUMENT_EXTENSIONS") ?? defaultDocExts)
     .split(",")
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
@@ -240,6 +256,7 @@ export function loadConfig(overrides: Partial<Record<string, string>> = {}): App
     maxUploadBytes,
     allowedAudioExtensions,
     allowedDocumentExtensions,
+    pdfExtraction,
     liveTestsEnabled: boolEnv(env, "NLO_LIVE_TESTS", false),
     healthAllowlist,
     pythonBin: env("NLO_PYTHON_BIN") ?? "python3",
@@ -274,6 +291,7 @@ export function loadConfig(overrides: Partial<Record<string, string>> = {}): App
     webhookMaxAttempts: intEnv(env, "NLO_WEBHOOK_MAX_ATTEMPTS", 8),
     webhookIntervalMs: intEnv(env, "NLO_WEBHOOK_INTERVAL_MS", 5_000),
     webhookRequestTimeoutMs: intEnv(env, "NLO_WEBHOOK_REQUEST_TIMEOUT_MS", 10_000),
+    llmEnrichmentEnabled: boolEnv(env, "NLO_LLM_ENRICHMENT", false),
   };
 }
 

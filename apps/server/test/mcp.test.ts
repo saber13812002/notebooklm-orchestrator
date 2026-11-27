@@ -391,7 +391,7 @@ describe("M07 MCP: scope enforcement", () => {
 // ---------------------------------------------------------------------------
 
 describe("M07 MCP: tools/list discovery", () => {
-  it("lists all 12 tools with name, description, inputSchema", async () => {
+  it("lists all 13 tools with name, description, inputSchema", async () => {
     const res = await rpc(
       { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} },
       adminPlaintext,
@@ -403,7 +403,7 @@ describe("M07 MCP: tools/list discovery", () => {
       }
     ).tools;
     expect(Array.isArray(tools)).toBe(true);
-    expect(tools.length).toBe(12);
+    expect(tools.length).toBe(13);
     const names = tools.map((t: { name: string }) => t.name).sort();
     expect(names).toEqual(
       [
@@ -418,6 +418,7 @@ describe("M07 MCP: tools/list discovery", () => {
         "get_provider_health",
         "list_job_artifacts",
         "list_jobs",
+        "list_templates",
         "requeue_job",
       ].sort(),
     );
@@ -992,10 +993,10 @@ describe("M07 MCP: client end-to-end", () => {
     expect(init.capabilities.tools.listChanged).toBe(false);
   });
 
-  it("client.listTools() → 12 tools", async () => {
+  it("client.listTools() → 13 tools", async () => {
     const client = makeClient(adminPlaintext);
     const tools = await client.listTools();
-    expect(tools.length).toBe(12);
+    expect(tools.length).toBe(13);
     expect(tools.map((t) => t.name)).toContain("create_job");
   });
 

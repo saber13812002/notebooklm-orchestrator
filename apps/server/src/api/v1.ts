@@ -10,6 +10,7 @@ import { registerAccountRoutes } from "./routes/accounts.js";
 import { registerProxyRoutes } from "./routes/proxies.js";
 import { registerProviderRoutes } from "./routes/providers.js";
 import { registerCapabilitiesRoutes } from "./routes/capabilities.js";
+import { registerTemplateRoutes } from "./routes/templates.js";
 import { registerSessionRoutes } from "./routes/sessions.js";
 import { registerSettingsRoutes } from "./routes/settings.js";
 import { registerOrchestratorRoutes } from "./routes/orchestrator.js";
@@ -125,6 +126,8 @@ function requiredScope(method: string, path: string): string {
     return "meta:read";
   }
   if (method === "GET" && path === "/capabilities") return "providers:read";
+  // M09 (B-P3-1): the content template catalog is a meta read (mirrors /capabilities).
+  if (method === "GET" && path === "/templates") return "meta:read";
   if (method === "GET") {
     if (path.startsWith("/artifacts/")) return "jobs:download";
     if (/^\/jobs\/[^/]+\/artifacts\/[^/]+$/.test(path)) return "jobs:download";
@@ -272,6 +275,8 @@ export async function registerV1Routes(app: FastifyInstance, ctx: AppContext): P
     registerAuditRoutes(instance, ctx, V1);
     // NLO-P4-1A: provider capability registry (providers:read scope).
     registerCapabilitiesRoutes(instance, ctx, V1);
+    // M09 (B-P3-1): content template catalog (meta:read scope).
+    registerTemplateRoutes(instance, ctx, V1);
     // NLO-P2 (webhooks): endpoint management + delivery log (admin).
     registerWebhookRoutes(instance, ctx, V1);
   });

@@ -126,6 +126,16 @@ export class MockProvider implements NotebookLMProvider {
         level: t,
         note: "simulated; validated in the app layer, submitted verbatim",
       },
+      {
+        format: "md",
+        level: t,
+        note: "simulated; submitted verbatim as a text source",
+      },
+      {
+        format: "pdf",
+        level: t,
+        note: "simulated; extracted to plain text in the app layer (pypdf)",
+      },
       { format: "wav", level: t, note: "simulated; real provider supports .wav" },
       { format: "mp3", level: t, note: "simulated; real support unverified" },
       { format: "m4a", level: t, note: "simulated; real support unverified" },

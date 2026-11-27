@@ -158,6 +158,10 @@ export function registerJobRoutes(
       })
       .optional()
       .nullable(),
+    // M09: optional content template to apply.
+    template: z.string().max(64).optional().nullable(),
+    templateVersion: z.number().int().min(1).optional().nullable(),
+    templateParams: z.record(z.unknown()).optional().nullable(),
   });
 
   app.post(`${base}/notebooks/from-text`, async (req, reply) => {

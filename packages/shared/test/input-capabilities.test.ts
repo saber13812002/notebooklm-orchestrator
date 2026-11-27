@@ -10,14 +10,16 @@ describe("inputFormatFromFilename", () => {
     expect(inputFormatFromFilename("a/b/c/notes.TXT")).toBe("txt");
     expect(inputFormatFromFilename("lecture.docx")).toBe("docx");
     expect(inputFormatFromFilename("subs.srt")).toBe("srt");
+    expect(inputFormatFromFilename("guide.MD")).toBe("md");
+    expect(inputFormatFromFilename("report.PDF")).toBe("pdf");
     expect(inputFormatFromFilename("audio.WAV")).toBe("wav");
     expect(inputFormatFromFilename("mp4a.mp3")).toBe("mp3");
   });
 
   it("returns null for unknown or missing extensions", () => {
-    expect(inputFormatFromFilename("report.PDF")).toBeNull();
     expect(inputFormatFromFilename("noext")).toBeNull();
     expect(inputFormatFromFilename("a.exe")).toBeNull();
+    expect(inputFormatFromFilename("archive.zip")).toBeNull();
   });
 });
 
@@ -27,6 +29,8 @@ describe("buildInputMatrix", () => {
     { format: "txt", level: "implemented_tested" },
     { format: "srt", level: "implemented_tested" },
     { format: "docx", level: "implemented_tested", note: "extracted to plain text" },
+    { format: "md", level: "implemented_tested", note: "submitted verbatim" },
+    { format: "pdf", level: "implemented_tested", note: "extracted via pypdf" },
     { format: "wav", level: "implemented_untested_live" },
     { format: "mp3", level: "experimental" },
     { format: "m4a", level: "experimental" },

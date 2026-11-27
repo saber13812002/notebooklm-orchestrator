@@ -18,6 +18,8 @@ import {
 import type { AppContext } from "../app-context.js";
 import { JobArchive, sha256OfFile } from "../domain/archive.js";
 import { extractDocxText } from "../domain/docx.js";
+import { extractPdfText } from "../domain/pdf.js";
+import { enrichMetadata } from "../domain/enrichment.js";
 import { dataPaths } from "../config.js";
 
 /**
@@ -149,6 +151,16 @@ async function resolveDocumentSource(
       throw new ApiError(
         ApiCodes.invalidDocx,
         "could not extract text from DOCX (corrupted or invalid file)",
+        400,
+      );
+    }
+  } else if (ext === "pdf") {
+    try {
+      content = await extractPdfText(source.tempPath, ctx.config.pythonBin);
+    } catch {
+      throw new ApiError(
+        ApiCodes.validation,
+        "could not extract text from PDF (corrupted, scanned, or pypdf unavailable)",
         400,
       );
     }
@@ -296,6 +308,15 @@ export async function createJobFromUpload(
           errorMessage: "archive initialization failed",
         });
         throw new ApiError(ApiCodes.validation, "could not store request", 400);
+      }
+
+      // B-P3-3: best-effort LLM metadata enrichment (non-fatal).
+      if (ctx.config.llmEnrichmentEnabled) {
+        const enrichment = await enrichMetadata(ctx, doc.content);
+        if (enrichment) {
+          const updated = ctx.jobs.patchInput(job.id, { ...job.input, enrichment });
+          return { job: updated, idempotentReplay: false };
+        }
       }
 
       return { job, idempotentReplay: false };

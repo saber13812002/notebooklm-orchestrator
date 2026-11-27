@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { deriveNotebookLmDescriptor, parseAllowEntry, type AllowEntry } from "@nlo/shared";
+import { createInternalLlmClient, type InternalLlmClient } from "./internal-llm.js";
 import { dataPaths, loadConfig, type AppConfig } from "./config.js";
 import { Db } from "./db/db.js";
 import { AccountsRepo } from "./domain/accounts.repo.js";
@@ -10,6 +11,7 @@ import { JobsRepo } from "./domain/jobs.repo.js";
 import { JobLocks } from "./domain/jobs.lock.js";
 import { ProxiesRepo } from "./domain/proxies.repo.js";
 import { JobStagesRepo } from "./domain/stages.repo.js";
+import { TemplatesRepo } from "./domain/templates.repo.js";
 import { WebhookDeliveriesRepo, WebhookEndpointsRepo } from "./domain/webhooks.repo.js";
 import { SecretVault } from "./secrets/vault.js";
 import { WebhookDispatcher } from "./webhooks/dispatcher.js";
@@ -41,6 +43,8 @@ export interface AppContext {
   apiTokens: ApiTokensRepo;
   artifacts: ArtifactRepo;
   stages: JobStagesRepo;
+  /** M09 (B-P3-1): versioned content templates as data (ADR-002 decision 4). */
+  templates: TemplatesRepo;
   provider: NotebookLMProvider;
   /** NLO-P4-1A: the provider registry (single source for /api/v1/capabilities). */
   registry: ProviderRegistry;
@@ -57,6 +61,8 @@ export interface AppContext {
   autoOps: AutoOps;
   /** NLO-P2 (webhooks): outbox delivery (endpoints, deliveries, dispatcher). */
   webhooks: WebhookServices;
+  /** B-P3-3: internal LLM client for metadata enrichment (best-effort). */
+  llm: InternalLlmClient;
   close(): Promise<void>;
 }
 
@@ -84,6 +90,13 @@ export function createAppContext(config: AppConfig = loadConfig()): AppContext {
   const apiTokens = new ApiTokensRepo(db);
   const artifacts = new ArtifactRepo(db);
   const stages = new JobStagesRepo(db);
+  // M09 (B-P3-1): content templates are versioned data. Seed T1–T4 from the
+  // in-code catalog on first boot (idempotent — never clobbers an edited row).
+  const templates = new TemplatesRepo(db);
+  const seeded = templates.seedFromCatalog();
+  if (seeded > 0) {
+    console.log(`[nlo] seeded ${seeded} content template row(s) into content_templates`);
+  }
 
   // NLO-P2 (webhooks): outbox delivery. Secrets live in the vault; the
   // allowlist is fail-closed (loopback needs an explicit opt-in).
@@ -289,6 +302,8 @@ export function createAppContext(config: AppConfig = loadConfig()): AppContext {
   });
   autoOps.start();
 
+  const llm = createInternalLlmClient(config);
+
   return {
     config,
     db,
@@ -300,6 +315,7 @@ export function createAppContext(config: AppConfig = loadConfig()): AppContext {
     apiTokens,
     artifacts,
     stages,
+    templates,
     provider,
     registry,
     runtime,
@@ -311,6 +327,7 @@ export function createAppContext(config: AppConfig = loadConfig()): AppContext {
     queue,
     autoOps,
     webhooks,
+    llm,
     close: async () => {
       await autoOps.stop();
       await webhookDispatcher.stop();

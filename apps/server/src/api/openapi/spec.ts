@@ -1233,6 +1233,77 @@ export function buildOpenApiDocument(ctx: AppContext): Record<string, unknown> {
           },
         },
       },
+      "/templates": {
+        get: {
+          tags: ["meta"],
+          ...bearerParams(),
+          summary:
+            "Content template catalog (NLO-M09). Versioned templates T1-T4 with params schema, required capabilities, expected artifacts, and live availability against the active provider's declared capability levels.",
+          description:
+            "Envelope { templates: [view...] }. Each view exposes id, version, displayName, description, inputKinds, status (active|deprecated), the capabilities the template requires, expected artifacts, the strict JSON Schema for its params, and an honest available flag derived from the active provider's declared capability levels. A template is available only when status is active AND every required capability is implemented_tested or implemented_untested_live. Unavailable templates are listed with unavailableReason, never advertised as ready.",
+          responses: {
+            "200": {
+              description: "Template catalog.",
+              content: jsonContent({
+                type: "object",
+                required: ["templates"],
+                properties: {
+                  templates: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      required: [
+                        "id",
+                        "version",
+                        "displayName",
+                        "description",
+                        "inputKinds",
+                        "status",
+                        "capabilities",
+                        "artifacts",
+                        "params",
+                        "available",
+                      ],
+                      properties: {
+                        id: { type: "string", example: "deep_dive_podcast" },
+                        version: { type: "integer", minimum: 1 },
+                        displayName: { type: "string" },
+                        description: { type: "string" },
+                        inputKinds: {
+                          type: "array",
+                          items: { type: "string", enum: ["text", "document", "audio", "video", "url"] },
+                        },
+                        status: { type: "string", enum: ["active", "deprecated"] },
+                        capabilities: { type: "array", items: { type: "string" } },
+                        artifacts: {
+                          type: "array",
+                          items: {
+                            type: "object",
+                            required: ["kind"],
+                            properties: {
+                              kind: { type: "string" },
+                              description: { type: "string" },
+                            },
+                          },
+                        },
+                        params: {
+                          type: "object",
+                          description:
+                            "Strict JSON Schema for the template's params (additionalProperties: false).",
+                        },
+                        available: { type: "boolean" },
+                        unavailableReason: { type: ["string", "null"] },
+                      },
+                    },
+                  },
+                },
+              }),
+            },
+            "401": errorResponse("unauthorized"),
+            "403": errorResponse("forbidden"),
+          },
+        },
+      },
       "/settings": {
         get: {
           tags: ["meta"],

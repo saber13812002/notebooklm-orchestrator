@@ -18,6 +18,7 @@ import type { AppContext } from "../app-context.js";
 import type { ApiTokenRow } from "../domain/api-tokens.repo.js";
 import type { ArtifactRow } from "../domain/artifacts.repo.js";
 import { createJobFromText, type CreateJobFromTextBody } from "../api/job-create-text.js";
+import { templatesResponse } from "../api/routes/templates.js";
 import { ApiError, ApiCodes, type JobStatus } from "@nlo/shared";
 import { type ToolDefinition, type ToolResult } from "./protocol.js";
 
@@ -564,6 +565,16 @@ export function buildMcpToolRegistry(): McpToolRegistry {
       },
       scope: "meta:read",
       run: (tc) => getProviderHealthTool(tc),
+    },
+    {
+      definition: {
+        name: "list_templates",
+        description:
+          "Content template catalog (same body as GET /api/v1/templates). Versioned templates T1-T4 with params schema, required capabilities, expected artifacts, and honest availability against the active provider's declared capability levels. Use this to discover which templates are available before creating a job with a template.",
+        inputSchema: objectSchema({}, []),
+      },
+      scope: "meta:read",
+      run: (tc) => textResult(templatesResponse(tc.ctx)),
     },
   ];
 

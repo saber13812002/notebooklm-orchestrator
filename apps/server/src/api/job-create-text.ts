@@ -5,11 +5,15 @@ import {
   deriveTitleFromText,
   detectLanguage,
   resolveMasterPrompt,
+  type CapabilityLevel,
   type Job,
+  templateAvailability,
+  validateTemplateParams,
 } from "@nlo/shared";
 import type { AppContext } from "../app-context.js";
 import { JobArchive } from "../domain/archive.js";
 import { dataPaths } from "../config.js";
+import { enrichMetadata } from "../domain/enrichment.js";
 
 /**
  * H1 (text-to-notebook): shared job-creation core for BOTH the legacy
@@ -29,6 +33,12 @@ export interface CreateJobFromTextBody {
     customer?: string | null;
     category?: string | null;
   } | null;
+  /** M09: optional content template to apply (id + version). */
+  template?: string | null;
+  /** M09: template version (defaults to highest when omitted). */
+  templateVersion?: number | null;
+  /** M09: template params (validated against the template's strict zod schema). */
+  templateParams?: Record<string, unknown> | null;
   summary?: { enabled?: boolean; prompt?: string | null } | null;
   /** NLO-P2 (podcast): optional Audio Overview generation after the notebook workflow. */
   podcast?: {
@@ -66,6 +76,47 @@ export async function createJobFromText(
       maxTextChars: ctx.config.maxTextChars,
       charCount,
     });
+  }
+
+  // --- M09: template resolution + capability gate at create ------------------
+  let templateSnapshot: { id: string; version: number } | null = null;
+  if (body.template) {
+    const tmpl = ctx.templates.find(body.template, body.templateVersion ?? undefined);
+    if (!tmpl) {
+      throw new ApiError(ApiCodes.validation, "unknown template", 400, {
+        template: body.template,
+        templateVersion: body.templateVersion ?? null,
+      });
+    }
+    const activeId = ctx.registry.activeId();
+    const descriptor = activeId ? ctx.registry.get(activeId) : null;
+    const levels: Record<string, CapabilityLevel> = {};
+    if (descriptor) {
+      for (const cap of descriptor.capabilities) {
+        levels[cap.operation] = cap.level;
+      }
+    }
+    const availability = templateAvailability(tmpl, levels);
+    if (!availability.available) {
+      throw new ApiError(ApiCodes.validation, "template not available", 400, {
+        template: tmpl.id,
+        templateVersion: tmpl.version,
+        reason: availability.reason,
+      });
+    }
+    try {
+      validateTemplateParams(tmpl, body.templateParams ?? {});
+    } catch (err) {
+      const detail =
+        err && typeof err === "object" && "issues" in err
+          ? (err as { issues: unknown[] }).issues
+          : String(err);
+      throw new ApiError(ApiCodes.validation, "invalid template params", 400, {
+        template: tmpl.id,
+        errors: detail,
+      });
+    }
+    templateSnapshot = { id: tmpl.id, version: tmpl.version };
   }
 
   // --- prompt (versioned) ---------------------------------------------------
@@ -109,6 +160,7 @@ export async function createJobFromText(
         category: body.metadata?.category?.trim() || null,
       },
       podcast: body.podcast ?? null,
+      template: templateSnapshot,
       preferredAccountId: null,
       preferredNodeId: null,
     },
@@ -148,6 +200,15 @@ export async function createJobFromText(
       errorMessage: "archive initialization failed",
     });
     throw new ApiError(ApiCodes.validation, "could not store request", 400);
+  }
+
+  // B-P3-3: best-effort LLM metadata enrichment (non-fatal).
+  if (ctx.config.llmEnrichmentEnabled) {
+    const enrichment = await enrichMetadata(ctx, text);
+    if (enrichment) {
+      const updated = ctx.jobs.patchInput(job.id, { ...job.input, enrichment });
+      return { job: updated, idempotentReplay: false };
+    }
   }
 
   return { job, idempotentReplay: false };

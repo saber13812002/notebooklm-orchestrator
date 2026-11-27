@@ -8,6 +8,54 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-27] — Mission M09: Content Intake v2 — Template Engine, PDF+MD Extraction, LLM Enrichment — **COMPLETED (MOCK-VERIFIED)**
+
+### Added
+
+- **`packages/shared/src/templates.ts`** — Template engine: `ContentTemplate` type (T1–T4 catalog with honest availability), `renderTemplate()`, `validateTemplateParams()` (zod), `buildTemplatePrompt()` (untrusted-content rule: source in `<<<SOURCE>>>` delimiters), `findTemplate()`, `templateAvailability()`, `paramsJsonSchema()` for OpenAPI/MCP schema generation.
+- **`packages/shared/src/input-capabilities.ts`** — Added `md` and `pdf` to `ALL_INPUT_FORMATS` and `DOCUMENT_INPUT_FORMATS`; both providers now declare `md` and `pdf`.
+- **`packages/shared/src/types.ts`** — `enrichment?: { schemaVersion: 1; summary; topics[]; language; suggestedTitle; entityConfidence } | null` on `JobInput`.
+- **`apps/server/src/domain/pdf.ts`** — `NLO_PDF_EXTRACTION=true` gated PDF text extraction via Python `pypdf` subprocess (30s timeout, fail-closed).
+- **`apps/server/src/domain/enrichment.ts`** — `enrichMetadata()`: best-effort LLM metadata enrichment (config-gated via `NLO_LLM_ENRICHMENT=true`, default `false`). Uses existing `InternalLlmClient` (LiteLLM proxy). 15s timeout, no retry. Source text in `<<<SOURCE>>>` delimiters (ADR-002). Output validated with zod; any failure → `null` (job proceeds).
+- **`apps/server/src/api/routes/templates.ts`** — `GET /api/v1/templates` REST route (meta:read scope).
+- **`apps/server/src/domain/templates.repo.ts`** — Template persistence (SQLite `0008_content_templates.sql` migration).
+- **`apps/server/src/db/migrations/0008_content_templates.sql`** — Migration for `content_templates` table.
+- **`apps/server/test/templates.test.ts`** — 10 integration tests: T1–T4 catalog, honest availability, auth/scope enforcement, MCP cross-check, OpenAPI contract, template gate at job creation (unknown id, unavailable, invalid params, valid T1).
+- **`apps/server/test/enrichment.test.ts`** — 9 unit tests: config gate (disabled → null), valid JSON, markdown code fences, LLM unreachable, HTTP error, invalid JSON, missing zod fields, no choices, SOURCE delimiters.
+- **[`docs/reports/NLO-M09-INTAKE-TEMPLATES.md`](docs/reports/NLO-M09-INTAKE-TEMPLATES.md)** — Full M09 mission report.
+- **`apps/server/test/document-sources.test.ts`** — Updated: MD file accepted by default, PDF rejected when `NLO_PDF_EXTRACTION` not set.
+- **`packages/shared/test/templates.test.ts`** — Unit tests for template engine (render, validate, prompt, availability, find).
+- **`packages/shared/test/input-capabilities.test.ts`** — Updated for `md`/`pdf` in format matrix.
+
+### Changed
+
+- **`apps/server/src/config.ts`** — +2 fields: `llmEnrichmentEnabled: boolEnv(env, "NLO_LLM_ENRICHMENT", false)`, `pdfExtraction: boolEnv(env, "NLO_PDF_EXTRACTION", false)`.
+- **`apps/server/src/app-context.ts`** — `llm: InternalLlmClient` wired into `AppContext`.
+- **`apps/server/src/domain/jobs.repo.ts`** — `patchInput(id, input)`: updates `input_json` without a state transition (for LLM enrichment).
+- **`apps/server/src/api/job-create-text.ts`** — Best-effort LLM enrichment block after archive init (config-gated).
+- **`apps/server/src/api/job-create.ts`** — Best-effort LLM enrichment block in document source path (config-gated).
+- **`apps/server/src/mcp/tools.ts`** — `list_templates` tool added (13 total).
+- **`apps/server/src/providers/mock-provider.ts`** — `inputCapabilities()` updated: `md` and `pdf` declared.
+- **`apps/server/src/providers/python-worker/python-worker-provider.ts`** — `inputCapabilities()` updated: `md` and `pdf` declared.
+- **`apps/server/src/api/openapi/spec.ts`** — `GET /templates` path documented.
+- **`apps/server/test/mcp.test.ts`** — Tool count 12 → 13; `list_templates` added to expected names.
+- **`packages/shared/src/index.ts`** — Exports updated.
+
+### Verified (mock level — Live NOT verified)
+
+- 462 tests passed (36 files) excluding the pre-existing `e2e-text-to-podcast.test.ts` flake (Windows process abort 0xC000013A, NOT caused by M09 changes).
+- `npm run typecheck` (all 3 workspaces) ✅, `npm run lint` ✅, `npm run build` ✅.
+- LLM enrichment: 9/9 unit tests passed (config gate, valid JSON, code fences, unreachable, HTTP error, invalid JSON, missing fields, no choices, SOURCE delimiters).
+- Template engine: 10/10 integration tests passed (catalog, availability, auth, scope, MCP cross-check, OpenAPI, job creation gate).
+
+### Notes
+
+- LLM enrichment is **off by default** (`NLO_LLM_ENRICHMENT=false`); enable with `NLO_LLM_ENRICHMENT=true` and a reachable LiteLLM proxy.
+- PDF extraction is **off by default** (`NLO_PDF_EXTRACTION=false`); enable with `NLO_PDF_EXTRACTION=true` and Python 3 + `pypdf` in the worker venv.
+- Markdown (`.md`) files are **always accepted** (no config gate).
+- T3/T4 templates are marked `deprecated` and **not available** for job creation (honest status).
+- No production deploy; no live NotebookLM execution; all verification at mock/unit level.
+
 ## [2026-11-26] — Mission M07: MCP Server + Client — **COMPLETED (MOCK-VERIFIED)**
 
 ### Added

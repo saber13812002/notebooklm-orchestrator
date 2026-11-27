@@ -39,12 +39,13 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 | M07-C | M07     | MCP protocol test with Mock Provider                   | `DONE`              | `m07-mcp`              | 65/65 PASS (mock-verified)           |
 | M07-D | M07     | MCP client adapter (provider kind `mcp_client`)        | `DONE`              | `m07-mcp`              | In-repo McpClient                    |
 | M07-E | M07     | Consumer docs (MCP integration guide)                  | `DONE`              | `m07-mcp`              | Report + architecture update         |
-| M09-A | M09     | Content Intake v2: PDF extraction                      | `TODO`              | `m09-intake-templates` | New format support                   |
-| M09-B | M09     | Content Intake v2: Markdown extraction                 | `TODO`              | `m09-intake-templates` | New format support                   |
-| M09-C | M09     | Content Intake v2: URL fetch (SSRF-guarded)            | `TODO`              | `m09-intake-templates` | Behind config                        |
-| M09-D | M09     | Template engine: versioned data store                  | `TODO`              | `m09-intake-templates` | `GET /api/v1/templates`              |
-| M09-E | M09     | Template registry + versioning API                     | `TODO`              | `m09-intake-templates` | CRUD + job binding                   |
-| M09-F | M09     | Tests + OpenAPI for intake/templates                   | `TODO`              | `m09-intake-templates` | Proportional to risk                 |
+| M09-A | M09     | Content Intake v2: PDF extraction                      | `DONE`              | `m09-intake-templates` | NLO_PDF_EXTRACTION gate, pypdf       |
+| M09-B | M09     | Content Intake v2: Markdown extraction                 | `DONE`              | `m09-intake-templates` | Always accepted, verbatim UTF-8      |
+| M09-C | M09     | Content Intake v2: URL fetch (SSRF-guarded)            | `DEFERRED`          | `m09-intake-templates` | Out of scope for M09 (Phase G)       |
+| M09-D | M09     | Template engine: versioned data store                  | `DONE`              | `m09-intake-templates` | `GET /api/v1/templates`              |
+| M09-E | M09     | Template registry + versioning API                     | `DONE`              | `m09-intake-templates` | T1-T4 catalog, job binding           |
+| M09-F | M09     | Tests + OpenAPI for intake/templates                   | `DONE`              | `m09-intake-templates` | 50+ new tests, OpenAPI documented    |
+| M09-G | M09     | LLM metadata enrichment (best-effort)                  | `DONE`              | `m09-intake-templates` | NLO_LLM_ENRICHMENT gate, 9/9 tests   |
 | M08-A | M08     | GitLab remote + one-way mirror                         | `WAITING_FOR_OWNER` | `m08-release-eng`      | Needs GitLab URL/creds               |
 | M08-B | M08     | GitLab CI parity + secret-scan gate                    | `TODO`              | `m08-release-eng`      | After mirror                         |
 | M08-C | M08     | README refresh (install, env, tests, deploy, API)      | `TODO`              | `m08-release-eng`      | Developer entry point                |
@@ -149,7 +150,7 @@ reflects **independence** (no shared state), not simultaneous execution.
 | M04            | 2026-11-26 | 2026-11-26 | `473db97`     | `NLO-M04-WEBHOOK-POLLING-ACCEPTANCE.md` | PASS (30/30, mock)     |
 | M05            | 2026-11-26 | 2026-11-26 | (this commit) | `NLO-M05-DURABLE-RECOVERY.md`           | PASS (17/17, mock)     |
 | M07            | 2026-11-26 | 2026-11-26 | `78a85ad`     | `NLO-M07-MCP-IMPLEMENTATION.md`         | PASS (65/65, mock)     |
-| M09            | —          | —          | —             | —                                       | —                      |
+| M09            | 2026-11-27 | 2026-11-27 | (this commit) | `NLO-M09-INTAKE-TEMPLATES.md`           | PASS (462 tests, mock) |
 | M08            | —          | —          | —             | —                                       | —                      |
 | M06            | —          | —          | —             | —                                       | —                      |
 | M02            | —          | —          | —             | —                                       | —                      |

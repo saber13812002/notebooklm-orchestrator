@@ -154,6 +154,18 @@ export class JobsRepo {
     return this.getOrThrow(id);
   }
 
+  /**
+   * M09 (B-P3-3): update the job's input_json (e.g. to store LLM enrichment).
+   * Does NOT trigger a state transition.
+   */
+  patchInput(id: string, input: JobInput): Job {
+    this.getOrThrow(id);
+    this.db.raw
+      .prepare("UPDATE jobs SET input_json = ?, updated_at = ? WHERE id = ?")
+      .run(JSON.stringify(input), this.db.now(), id);
+    return this.getOrThrow(id);
+  }
+
   list(filter: {
     status?: JobStatus | JobStatus[];
     accountId?: string;

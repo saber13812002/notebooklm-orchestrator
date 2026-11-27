@@ -314,13 +314,43 @@ describe("POST /api/jobs with a document source (Phase 3.1)", () => {
     expect(detail.json().input.title).toBe("My custom title");
   });
 
-  it("rejects an unknown document extension (.pdf, .exe) with a validation error", async () => {
+  it("rejects an unknown document extension (.exe, .zip) with a validation error", async () => {
     running = await startApp();
-    for (const name of ["report.pdf", "evil.exe"]) {
+    for (const name of ["evil.exe", "archive.zip"]) {
       const res = await uploadDoc(running.app, name, Buffer.from("data"));
       expect(res.statusCode).toBe(400);
       expect(res.json().error.code).toBe("validation_error");
     }
+  });
+
+  it("rejects .pdf when NLO_PDF_EXTRACTION is not enabled (default)", async () => {
+    running = await startApp();
+    const res = await uploadDoc(running.app, "report.pdf", Buffer.from("%PDF-1.4 fake"));
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.code).toBe("validation_error");
+    expect(res.json().error.message).toContain("unsupported document extension");
+  });
+
+  it("accepts a .md file by default and stores the content verbatim", async () => {
+    running = await startApp();
+    const mdContent = "# Lecture Notes\n\nThis is a **markdown** document with *italics*.\n\n- item one\n- item two\n";
+    const res = await uploadDoc(running.app, "notes.md", Buffer.from(mdContent));
+    expect(res.statusCode).toBe(201);
+    const created = res.json();
+    const detail = await running.app.inject({ method: "GET", url: `/api/jobs/${created.id}` });
+    expect(detail.statusCode).toBe(200);
+    const job = detail.json();
+    expect(job.input.inputType).toBe("text");
+    expect(job.input.text.charCount).toBeGreaterThanOrEqual(mdContent.trim().length);
+    // The extracted text is stored in the archive (input/text-source.md).
+    const textFile = path.join(
+      dataPathsFor(running.ctx.config.dataDir).jobsDir,
+      job.id,
+      "input",
+      "text-source.md",
+    );
+    expect(existsSync(textFile)).toBe(true);
+    expect(readFileSync(textFile, "utf8")).toContain("markdown");
   });
 
   it("rejects a corrupted DOCX with the distinct invalid_docx code", async () => {
@@ -438,13 +468,22 @@ describe("GET /api/provider input capability matrix (Phase 3.1)", () => {
       "txt",
       "docx",
       "srt",
+      "md",
+      "pdf",
       "wav",
       "mp3",
       "m4a",
       "ogg",
       "flac",
     ]);
-    for (const f of inputs) expect(f.accepted).toBe(true);
+    // md is accepted by default; pdf is NOT (config-gated, default off)
+    const md = inputs.find((i: { format: string }) => i.format === "md");
+    expect(md.accepted).toBe(true);
+    const pdf = inputs.find((i: { format: string }) => i.format === "pdf");
+    expect(pdf.accepted).toBe(false);
+    for (const f of inputs) {
+      if (f.format !== "pdf") expect(f.accepted).toBe(true);
+    }
     const docx = inputs.find((i: { format: string }) => i.format === "docx");
     expect(docx.level).toBe("implemented_tested");
     expect(docx.note).toBeTruthy();
@@ -460,6 +499,17 @@ describe("GET /api/provider input capability matrix (Phase 3.1)", () => {
     expect(inputs.find((i: { format: string }) => i.format === "docx").level).toBe(
       "implemented_tested",
     );
+  });
+
+  it("NLO_PDF_EXTRACTION=true enables pdf in the input matrix", async () => {
+    running = await startApp({ NLO_PDF_EXTRACTION: "true" });
+    const res = await running.app.inject({ method: "GET", url: "/api/provider" });
+    const inputs = res.json().inputs;
+    const pdf = inputs.find((i: { format: string }) => i.format === "pdf");
+    expect(pdf.accepted).toBe(true);
+    expect(pdf.level).toBe("implemented_tested");
+    // md is still accepted (default)
+    expect(inputs.find((i: { format: string }) => i.format === "md").accepted).toBe(true);
   });
 });
 
