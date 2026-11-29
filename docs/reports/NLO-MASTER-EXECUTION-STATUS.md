@@ -3,7 +3,7 @@
 **Contract:** 2026-11-26 owner directive — "NLO — CONTINUOUS AUTONOMOUS PARALLEL EXECUTION"
 **Baseline:** `main @ 08c1848` (M00 accepted)
 **Production:** `172.30.0.133` (AI-TOOLS) — **ACTIVE** on `278273a` (forward deploy pending, approval-gated)
-**Last updated:** 2026-11-26 02:07 UTC
+**Last updated:** 2026-11-29 20:30 UTC
 
 ---
 
@@ -20,8 +20,8 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 | M01-C | M01     | Verify worker ping/validate locally                    | `DONE`              | `m01-live-env`         | python-worker validate OK in temp data dir                                                  |
 | M01-D | M01     | Check Google accounts (within existing permission)     | `DONE`              | `m01-live-env`         | 3 stored sessions; all disabled rows; verified only                                         |
 | M01-E | M01     | Diagnose + fix `no_account` cause                      | `BLOCKED`           | `m01-live-env`         | Root cause = accounts disabled; fix requires owner-approved `UPDATE accounts SET enabled=1` |
-| M03-A | M03     | External REST client acceptance (cURL/Python/Node)     | `DONE`              | `m03-rest-acceptance`  | 23/23 PASS (mock-verified) on bootstrapped server :4871                                     |
-| M03-B | M03     | Fix any contract drift found                           | `DONE`              | `m03-rest-acceptance`  | 5 acceptance-script bugs fixed; zero server defects                                         |
+| M03-A | M03     | External REST client acceptance (cURL/Python/Node)     | `DONE`              | `m03-rest-acceptance`  | v2: 19/19 in-process vitest (15 flows, queue running); v1: 23/23 cURL — both mock-verified   |
+| M03-B | M03     | Fix any contract drift found                           | `DONE`              | `m03-rest-acceptance`  | D-M03-1 (templates gap, planned P4-2); D-M03-2 (doc omission: invalid_srt/docx); zero server defects |
 | M04-A | M04     | Webhook delivery acceptance (HMAC, retry, dead-letter) | `TODO`              | `m04-webhook-polling`  | Real receiver, 5xx retry                                                                    |
 | M04-B | M04     | Manual polling acceptance                              | `TODO`              | `m04-webhook-polling`  | Client poll patterns                                                                        |
 | M04-C | M04     | Hourly auto-retry acceptance                           | `TODO`              | `m04-webhook-polling`  | Watch FAILED→QUEUED→SUCCEEDED                                                               |

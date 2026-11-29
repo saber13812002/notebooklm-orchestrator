@@ -8,6 +8,23 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-29] — Mission M03 v2: In-process REST acceptance + contract drift audit (branch `m03-rest-acceptance`)
+
+### Added
+
+- `apps/server/test/rest-client-acceptance.test.ts` — 19-test in-process external REST client acceptance suite (15 flows: health, job create from-text, poll-to-terminal, events, attempts, artifact list/download, job list filter+page, cancel CREATED/RUNNING, requeue NEEDS_ATTENTION, 404 error envelope, accounts CRUD, proxies CRUD, settings GET/PUT, templates 404). Uses `makeAppContext()` + `queue.start()` so jobs execute through the real state machine.
+
+### Verified (mock level — Live NOT verified)
+
+- **19/19 in-process tests PASS** (Vitest `app.inject()`, mock provider, mock proxy runtime, fresh temp data dir per test).
+- Contract drift audit (M03-B): compared REST behavior against `api-error.ts`, `types.ts`, `e2e-contract.ts`, `docs/api/README.md`, and `openapi/spec.ts`. Findings: D-M03-1 (templates endpoint is a planned gap for P4-2, not a defect), D-M03-2 (`docs/api/README.md` omits `invalid_srt`/`invalid_docx` error codes). **Zero server code defects.**
+- `npm run typecheck` ✓, `npm run lint` ✓, `npm test` 375/376 server + 128/128 shared + 30/30 web (1 flaky `e2e-text-to-podcast` negative control, known B-M00-1, passes in isolation).
+
+### Notes
+
+- Supersedes the v1 cURL-based acceptance (2026-11-26, 23/23). The in-process suite is more rigorous: the queue runs, jobs execute through real state transitions, and artifacts are produced — exactly what an external client observes.
+- No production code changes under `apps/` or `packages/`.
+
 ## [2026-11-26] — Mission M03: External REST client acceptance (branch `m03-rest-acceptance`)
 
 ### Added
