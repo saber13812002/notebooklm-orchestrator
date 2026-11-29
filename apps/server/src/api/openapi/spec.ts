@@ -1271,7 +1271,10 @@ export function buildOpenApiDocument(ctx: AppContext): Record<string, unknown> {
                         description: { type: "string" },
                         inputKinds: {
                           type: "array",
-                          items: { type: "string", enum: ["text", "document", "audio", "video", "url"] },
+                          items: {
+                            type: "string",
+                            enum: ["text", "document", "audio", "video", "url"],
+                          },
                         },
                         status: { type: "string", enum: ["active", "deprecated"] },
                         capabilities: { type: "array", items: { type: "string" } },

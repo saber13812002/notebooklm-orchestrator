@@ -45,6 +45,7 @@ Created [`apps/server/scripts/openapi-validate.ts`](../../apps/server/scripts/op
 - **Result:** PASS — 50 paths, OpenAPI 3.0.3, "NotebookLM Orchestrator API v1.0.0"
 
 Added to both CI pipelines:
+
 - `.github/workflows/ci.yml`: `npx tsx apps/server/scripts/openapi-validate.ts` (quality job)
 - `.gitlab-ci.yml`: same step in quality job
 
@@ -80,6 +81,7 @@ Updated `README.md`:
 ### 2.7 CI Parity (GitHub + GitLab)
 
 Both pipelines now include:
+
 1. Lint
 2. Format check
 3. Typecheck
@@ -92,30 +94,30 @@ Both pipelines now include:
 
 ## 3. Evidence
 
-| Check | Result |
-|-------|--------|
-| `npm run typecheck` | PASS (all workspaces) |
-| `npm run lint` | PASS |
-| `npm run build` | PASS |
-| `npm test` | PASS (all workspaces) |
-| `npx tsx apps/server/scripts/openapi-validate.ts` | PASS (50 paths) |
-| `.github/workflows/ci.yml` — OpenAPI step present | PASS |
-| `.gitlab-ci.yml` — OpenAPI step present | PASS |
-| `scripts/release.sh` — syntax valid | PASS |
-| No secrets in any new file | PASS |
+| Check                                             | Result                |
+| ------------------------------------------------- | --------------------- |
+| `npm run typecheck`                               | PASS (all workspaces) |
+| `npm run lint`                                    | PASS                  |
+| `npm run build`                                   | PASS                  |
+| `npm test`                                        | PASS (all workspaces) |
+| `npx tsx apps/server/scripts/openapi-validate.ts` | PASS (50 paths)       |
+| `.github/workflows/ci.yml` — OpenAPI step present | PASS                  |
+| `.gitlab-ci.yml` — OpenAPI step present           | PASS                  |
+| `scripts/release.sh` — syntax valid               | PASS                  |
+| No secrets in any new file                        | PASS                  |
 
 ## 4. Changed files
 
-| File | Action |
-|------|--------|
-| `docs/deployment/RELEASE_PROCESS.md` | NEW |
-| `docs/operations/BACKUP_RESTORE_RUNBOOK.md` | NEW |
-| `apps/server/scripts/openapi-validate.ts` | NEW |
-| `scripts/release.sh` | NEW |
-| `.github/workflows/ci.yml` | MODIFIED (added OpenAPI validation step) |
-| `.gitlab-ci.yml` | MODIFIED (added OpenAPI validation step) |
-| `README.md` | MODIFIED (M07/M08/M09 docs links, capability table, API routes, CI description) |
-| `docs/operations/gitlab-sync.md` | MODIFIED (added §7 DRY-RUN verification) |
+| File                                        | Action                                                                          |
+| ------------------------------------------- | ------------------------------------------------------------------------------- |
+| `docs/deployment/RELEASE_PROCESS.md`        | NEW                                                                             |
+| `docs/operations/BACKUP_RESTORE_RUNBOOK.md` | NEW                                                                             |
+| `apps/server/scripts/openapi-validate.ts`   | NEW                                                                             |
+| `scripts/release.sh`                        | NEW                                                                             |
+| `.github/workflows/ci.yml`                  | MODIFIED (added OpenAPI validation step)                                        |
+| `.gitlab-ci.yml`                            | MODIFIED (added OpenAPI validation step)                                        |
+| `README.md`                                 | MODIFIED (M07/M08/M09 docs links, capability table, API routes, CI description) |
+| `docs/operations/gitlab-sync.md`            | MODIFIED (added §7 DRY-RUN verification)                                        |
 
 ## 5. Limitations
 

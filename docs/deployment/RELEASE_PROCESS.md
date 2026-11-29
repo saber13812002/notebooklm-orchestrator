@@ -54,12 +54,12 @@ Before tagging:
 
 ## 2. Release Types
 
-| Type       | When                                             | Tag example  |
-| ---------- | ------------------------------------------------ | ------------ |
-| **Stable** | Feature-complete, mock-verified, production-ready | `v1.0.0`     |
-| **RC**     | Candidate for stable; minor issues known         | `v1.0.0-rc.1`|
-| **Beta**   | New capability, API surface not final            | `v1.1.0-beta.1`|
-| **Alpha**  | Early access, may break                          | `v2.0.0-alpha.1`|
+| Type       | When                                              | Tag example      |
+| ---------- | ------------------------------------------------- | ---------------- |
+| **Stable** | Feature-complete, mock-verified, production-ready | `v1.0.0`         |
+| **RC**     | Candidate for stable; minor issues known          | `v1.0.0-rc.1`    |
+| **Beta**   | New capability, API surface not final             | `v1.1.0-beta.1`  |
+| **Alpha**  | Early access, may break                           | `v2.0.0-alpha.1` |
 
 The current deployment path (`deploy/deploy.sh`) deploys **commits**, not
 tags. Tags are for **traceability** and **rollback reference**, not for
@@ -142,13 +142,13 @@ docker compose up -d
 
 The following CI jobs **must** pass before a release tag is created:
 
-| Job             | What it checks                                         |
-| --------------- | ------------------------------------------------------ |
-| `quality`       | lint, format:check, typecheck, test, build             |
-| `conformance`   | Provider conformance suites C1–C6 (mock level)         |
-| `secret-scan`   | No secret patterns in tracked files (hard gate)        |
-| `docker`        | Image builds + container health smoke test             |
-| `openapi`       | OpenAPI spec validates (added in M08)                  |
+| Job           | What it checks                                  |
+| ------------- | ----------------------------------------------- |
+| `quality`     | lint, format:check, typecheck, test, build      |
+| `conformance` | Provider conformance suites C1–C6 (mock level)  |
+| `secret-scan` | No secret patterns in tracked files (hard gate) |
+| `docker`      | Image builds + container health smoke test      |
+| `openapi`     | OpenAPI spec validates (added in M08)           |
 
 Live verification (`verify-live.ts`, `e2e-live.ts`) is a **manual gate**
 only — it hits real Google accounts and is never run in CI.
@@ -175,17 +175,17 @@ Or the CI docker job (runs automatically on every push to main).
 
 ## 7. Environment Variables (release-relevant)
 
-| Variable                    | Default    | Purpose                          |
-| --------------------------- | ---------- | -------------------------------- |
-| `NLO_PORT`                  | `4870`     | HTTP listen port                 |
-| `NLO_HOST`                  | `127.0.0.1`| Bind address (loopback only)     |
-| `NLO_DATA_DIR`              | `./data`   | Data directory (DB, archives)    |
-| `NLO_PROVIDER`              | `mock`     | Provider: `mock` \| `python-worker`|
-| `NLO_PROXY_RUNTIME`         | `mock`     | Proxy: `mock` \| `xray`          |
-| `NLO_JOB_TIMEOUT_MS`        | `1800000`  | Job timeout (30 min)             |
-| `NLO_LLM_ENRICHMENT`        | `false`    | Enable LLM metadata enrichment   |
-| `NLO_PDF_EXTRACTION`        | `false`    | Enable PDF text extraction       |
-| `NLO_DEPLOY_DRY_RUN`        | `0`        | Dry-run mode for deploy.sh       |
+| Variable             | Default     | Purpose                             |
+| -------------------- | ----------- | ----------------------------------- |
+| `NLO_PORT`           | `4870`      | HTTP listen port                    |
+| `NLO_HOST`           | `127.0.0.1` | Bind address (loopback only)        |
+| `NLO_DATA_DIR`       | `./data`    | Data directory (DB, archives)       |
+| `NLO_PROVIDER`       | `mock`      | Provider: `mock` \| `python-worker` |
+| `NLO_PROXY_RUNTIME`  | `mock`      | Proxy: `mock` \| `xray`             |
+| `NLO_JOB_TIMEOUT_MS` | `1800000`   | Job timeout (30 min)                |
+| `NLO_LLM_ENRICHMENT` | `false`     | Enable LLM metadata enrichment      |
+| `NLO_PDF_EXTRACTION` | `false`     | Enable PDF text extraction          |
+| `NLO_DEPLOY_DRY_RUN` | `0`         | Dry-run mode for deploy.sh          |
 
 See [`.env.example`](../../.env.example) for the full list.
 
@@ -198,15 +198,19 @@ entry format:
 ## [YYYY-MM-DD] — v1.2.0 — <title>
 
 ### Added
+
 - ...
 
 ### Changed
+
 - ...
 
 ### Verified (mock level — Live NOT verified)
+
 - ...
 
 ### Notes
+
 - ...
 ```
 

@@ -333,7 +333,8 @@ describe("POST /api/jobs with a document source (Phase 3.1)", () => {
 
   it("accepts a .md file by default and stores the content verbatim", async () => {
     running = await startApp();
-    const mdContent = "# Lecture Notes\n\nThis is a **markdown** document with *italics*.\n\n- item one\n- item two\n";
+    const mdContent =
+      "# Lecture Notes\n\nThis is a **markdown** document with *italics*.\n\n- item one\n- item two\n";
     const res = await uploadDoc(running.app, "notes.md", Buffer.from(mdContent));
     expect(res.statusCode).toBe(201);
     const created = res.json();

@@ -11,31 +11,31 @@
 
 Per the master board, M06 covers:
 
-| ID | Board task |
-|----|-----------|
-| M06-A | UI acceptance: Dashboard + Job Management |
+| ID    | Board task                                          |
+| ----- | --------------------------------------------------- |
+| M06-A | UI acceptance: Dashboard + Job Management           |
 | M06-B | UI acceptance: Account Management + Artifact Player |
-| M06-C | UI acceptance: Retry/Recovery + Webhook Management |
-| M06-D | RTL + Responsive testing |
-| M06-E | Fix real gaps found (only proven deficiencies) |
+| M06-C | UI acceptance: Retry/Recovery + Webhook Management  |
+| M06-D | RTL + Responsive testing                            |
+| M06-E | Fix real gaps found (only proven deficiencies)      |
 
 ---
 
 ## 2. What was audited (files, full read)
 
-| File | Lines | Role |
-|------|-------|------|
-| `apps/web/src/app/app.tsx` | 36 | Router: 7 routes + catch-all |
-| `apps/web/src/app/app-layout.tsx` | 115 | Sidebar layout, 3 nav groups, RTL, responsive |
-| `apps/web/index.html` | 14 | `lang="fa" dir="rtl"`, Vazirmatn font, dark scheme |
-| `apps/web/src/features/dashboard/dashboard.tsx` | 266 | 4 stat cards, recent jobs, infrastructure panel |
-| `apps/web/src/features/jobs/create-job.tsx` | 402 | Audio (multipart) + text modes, session preflight |
-| `apps/web/src/features/jobs/job-history.tsx` | 217 | Paginated list, search, filter, auto-refresh |
-| `apps/web/src/features/jobs/job-details.tsx` | 635 | 4 tabs, polling, cancel/requeue, audio, artifacts |
-| `apps/web/src/features/accounts/accounts.tsx` | 965 | Full CRUD, session state machine, browser import |
-| `apps/web/src/features/proxies/proxies.tsx` | 725 | VLESS CRUD, ping-all, health checks, detail panel |
-| `apps/web/src/features/settings/settings.tsx` | 221 | Job defaults, secrets inventory, account info |
-| `apps/web/src/lib/api.ts` | 726 | Typed REST client (all endpoints) |
+| File                                            | Lines | Role                                               |
+| ----------------------------------------------- | ----- | -------------------------------------------------- |
+| `apps/web/src/app/app.tsx`                      | 36    | Router: 7 routes + catch-all                       |
+| `apps/web/src/app/app-layout.tsx`               | 115   | Sidebar layout, 3 nav groups, RTL, responsive      |
+| `apps/web/index.html`                           | 14    | `lang="fa" dir="rtl"`, Vazirmatn font, dark scheme |
+| `apps/web/src/features/dashboard/dashboard.tsx` | 266   | 4 stat cards, recent jobs, infrastructure panel    |
+| `apps/web/src/features/jobs/create-job.tsx`     | 402   | Audio (multipart) + text modes, session preflight  |
+| `apps/web/src/features/jobs/job-history.tsx`    | 217   | Paginated list, search, filter, auto-refresh       |
+| `apps/web/src/features/jobs/job-details.tsx`    | 635   | 4 tabs, polling, cancel/requeue, audio, artifacts  |
+| `apps/web/src/features/accounts/accounts.tsx`   | 965   | Full CRUD, session state machine, browser import   |
+| `apps/web/src/features/proxies/proxies.tsx`     | 725   | VLESS CRUD, ping-all, health checks, detail panel  |
+| `apps/web/src/features/settings/settings.tsx`   | 221   | Job defaults, secrets inventory, account info      |
+| `apps/web/src/lib/api.ts`                       | 726   | Typed REST client (all endpoints)                  |
 
 **Total:** 3,802 lines of UI code fully read.
 
@@ -48,6 +48,7 @@ Per the master board, M06 covers:
 ### M06-A — Dashboard + Job Management: **PASS**
 
 **Dashboard** (`dashboard.tsx`):
+
 - 4 stat cards: in-flight jobs, needs-attention, accounts ready, proxies healthy
 - Recent jobs table (8 rows) with status badge, progress %, relative time
 - Infrastructure panel: account list (session state dot) + proxy list (latency color)
@@ -56,6 +57,7 @@ Per the master board, M06 covers:
 - Responsive grid: `sm:grid-cols-2`, `lg:grid-cols-3`
 
 **Job Creation** (`create-job.tsx`):
+
 - Two modes: audio (multipart upload) and text (from-text API)
 - Audio: file input with validation (wav/mp3/m4a/ogg/flac, 200 MB max), drag-and-drop
 - Text: textarea with char count, 200k max, summary toggle
@@ -65,12 +67,14 @@ Per the master board, M06 covers:
 - 5 component tests in `create-job.test.tsx` (session preflight ×4, text mode ×1)
 
 **Job History** (`job-history.tsx`):
+
 - Paginated (25/page), search + status filter
 - Auto-refresh every 5 s while any visible row is non-terminal
 - Progress %, attempt count, node ID (8 chars), relative time
 - Skeleton loading, empty state
 
 **Job Details** (`job-details.tsx`):
+
 - Polling every 4 s for non-terminal jobs
 - Cancel (RUNNING) + Requeue (NEEDS_ATTENTION) actions
 - 4 tabs: Answer (ReactMarkdown, provenance badge real/mock/unknown, copy to clipboard, provider meta), Events (timeline), Attempts (outcome badges, timing, detail JSON), Artifacts (file list, download via blob URL, size + source labels)
@@ -79,6 +83,7 @@ Per the master board, M06 covers:
 ### M06-B — Account Management + Artifact Player: **PASS**
 
 **Accounts** (`accounts.tsx`):
+
 - Full CRUD: create, edit, delete (AlertDialog confirmation), enable/disable
 - Session state machine (7 states): none, importing, verified, expired, invalid, unknown, mismatch
 - 4 session actions: browser import (10 browsers), paste import (storage-state JSON), verify, logout
@@ -87,6 +92,7 @@ Per the master board, M06 covers:
 - 5 dialog components, all with loading states
 
 **Proxies** (`proxies.tsx`):
+
 - VLESS node CRUD with smart sort (healthy fast first, failures last)
 - Ping-all button, per-node ping cell with latency color coding
 - Detail panel: 4 health check types (validate/connectivity/health/health_nbl)
@@ -94,6 +100,7 @@ Per the master board, M06 covers:
 - Masked UUID display, xray runtime availability warning
 
 **Artifact Player:**
+
 - Audio: `<audio controls>` with blob URL (fetch → createObjectURL → revoke on unmount), download button
 - Files: list with size, source label (provider vs app-generated), download via blob URL
 - Provenance badge on answer (real/mock/unknown) — user-visible source attribution
@@ -101,17 +108,20 @@ Per the master board, M06 covers:
 ### M06-C — Retry/Recovery + Webhook Management: **PASS (no gaps)**
 
 **Retry/Recovery (UI surface):**
+
 - Job details: Requeue button for `NEEDS_ATTENTION` jobs (calls `POST /api/jobs/:id/requeue`)
 - Job details: Cancel button for `RUNNING` jobs (calls `POST /api/jobs/:id/cancel`)
 - Attempt history tab shows all attempts with outcome, timing, detail
 - No auto-retry UI (correct — retry policy is server-side, ADR-007)
 
 **Webhook Management:**
+
 - No user-facing webhook UI (correct design): webhooks are server-side configuration (outbound delivery to external endpoints), not a user-facing feature. The webhook runbook (`docs/operations/WEBHOOK_DELIVERY_RUNBOOK.md`) documents operator configuration. No gap.
 
 ### M06-D — RTL + Responsive: **PASS**
 
 **RTL (Persian layout):**
+
 - `index.html`: `lang="fa" dir="rtl"` — document-level RTL
 - Vazirmatn font (4 weights × 3 subsets) — proper Persian typography
 - Sidebar: `inset-inline-start` positioning (RTL-aware logical property)
@@ -120,6 +130,7 @@ Per the master board, M06 covers:
 - Status badges, progress bars: visually correct in RTL context
 
 **Responsive:**
+
 - Sidebar: `hidden md:flex` — hidden on mobile, visible at `md+`
 - Dashboard grid: `sm:grid-cols-2 lg:grid-cols-3`
 - Tables: `overflow-x-auto` wrapper for horizontal scroll on narrow screens
@@ -130,6 +141,7 @@ Per the master board, M06 covers:
 ### M06-E — Fix real gaps found: **NO FIXES NEEDED**
 
 No proven deficiencies found. The UI is comprehensive and correct for all M06 board items. Every feature has:
+
 - Loading states (skeleton/spinner)
 - Empty states with actionable guidance
 - Error states (ErrorBanner, toast)
@@ -141,14 +153,15 @@ No proven deficiencies found. The UI is comprehensive and correct for all M06 bo
 
 ## 4. Verification evidence
 
-| Check | Result | Notes |
-|-------|--------|-------|
-| `npm run typecheck` | **PASS** | All 3 workspaces (shared, server, web) |
-| `npm run lint` | **PASS** | No warnings |
-| `npm run build` | **PASS** | 5.64 s, 1853 modules, 492 KB JS + 45 KB CSS |
-| `npm run test --workspace @nlo/web` | **PASS** | 30/30 tests, 4 files, 5.22 s |
+| Check                               | Result   | Notes                                       |
+| ----------------------------------- | -------- | ------------------------------------------- |
+| `npm run typecheck`                 | **PASS** | All 3 workspaces (shared, server, web)      |
+| `npm run lint`                      | **PASS** | No warnings                                 |
+| `npm run build`                     | **PASS** | 5.64 s, 1853 modules, 492 KB JS + 45 KB CSS |
+| `npm run test --workspace @nlo/web` | **PASS** | 30/30 tests, 4 files, 5.22 s                |
 
 Web test breakdown:
+
 - `jalali.test.ts`: 8 tests (Persian calendar conversion)
 - `api.test.ts`: 8 tests (typed REST client)
 - `utils.test.ts`: 9 tests (helpers)
@@ -158,10 +171,10 @@ Web test breakdown:
 
 ## 5. Changed files
 
-| File | Change |
-|------|--------|
-| `docs/reports/NLO-M06-UI-ACCEPTANCE.md` | **NEW** — this report |
-| `CHANGELOG.md` | M06 entry added |
+| File                                          | Change                                      |
+| --------------------------------------------- | ------------------------------------------- |
+| `docs/reports/NLO-M06-UI-ACCEPTANCE.md`       | **NEW** — this report                       |
+| `CHANGELOG.md`                                | M06 entry added                             |
 | `docs/reports/NLO-MASTER-EXECUTION-STATUS.md` | Board updated (M06-A…E → DONE; mission log) |
 
 **No code changes** — the UI required no fixes.

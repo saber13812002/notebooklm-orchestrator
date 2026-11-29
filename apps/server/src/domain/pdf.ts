@@ -37,10 +37,9 @@ sys.stdout.write("\\n\\n".join(parts))
  * missing `pypdf`, non-zero exit).
  */
 export async function extractPdfText(filePath: string, pythonBin: string): Promise<string> {
-  const { stdout } = await execFileAsync(
-    pythonBin,
-    ["-c", PYTHON_SNIPPET, filePath],
-    { timeout: 30_000, maxBuffer: 10 * 1024 * 1024 },
-  );
+  const { stdout } = await execFileAsync(pythonBin, ["-c", PYTHON_SNIPPET, filePath], {
+    timeout: 30_000,
+    maxBuffer: 10 * 1024 * 1024,
+  });
   return stdout;
 }

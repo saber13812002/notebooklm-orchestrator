@@ -69,9 +69,7 @@ function validate(doc: Record<string, unknown>): ValidationError[] {
     }
   }
 
-  const METHODS = new Set([
-    "get", "put", "post", "delete", "options", "head", "patch", "trace",
-  ]);
+  const METHODS = new Set(["get", "put", "post", "delete", "options", "head", "patch", "trace"]);
 
   for (const [pathKey, pathItem] of Object.entries(paths)) {
     if (!pathKey.startsWith("/")) {
@@ -99,8 +97,7 @@ function validate(doc: Record<string, unknown>): ValidationError[] {
       const responses = opObj.responses as Record<string, unknown>;
       const statusCodes = Object.keys(responses);
       const hasSuccess = statusCodes.some(
-        (code) =>
-          code.startsWith("2") || code.startsWith("3") || code === "default",
+        (code) => code.startsWith("2") || code.startsWith("3") || code === "default",
       );
       if (!hasSuccess) {
         push(opPath, "no 2xx/3xx or default response defined");
@@ -115,10 +112,7 @@ function validate(doc: Record<string, unknown>): ValidationError[] {
           if (!media || typeof media !== "object") continue;
           const mediaObj = media as Record<string, unknown>;
           if (!mediaObj.schema) {
-            push(
-              `${opPath}.responses.${code}.content.${mediaType}`,
-              "media type has no schema",
-            );
+            push(`${opPath}.responses.${code}.content.${mediaType}`, "media type has no schema");
           }
         }
       }
@@ -171,8 +165,7 @@ async function main(): Promise<void> {
       const info = doc.info as { title: string; version: string };
       console.log("openapi-validate: PASS");
       console.log(
-        `  openapi: ${doc.openapi}, paths: ${pathCount}, ` +
-        `${info.title} v${info.version}`,
+        `  openapi: ${doc.openapi}, paths: ${pathCount}, ` + `${info.title} v${info.version}`,
       );
       process.exit(0);
     } else {

@@ -1,8 +1,4 @@
-import type {
-  ContentTemplate,
-  TemplateArtifact,
-  TemplateParamSpec,
-} from "@nlo/shared";
+import type { ContentTemplate, TemplateArtifact, TemplateParamSpec } from "@nlo/shared";
 import { CONTENT_TEMPLATE_CATALOG } from "@nlo/shared";
 import type { Db } from "../db/db.js";
 
@@ -30,8 +26,8 @@ export class TemplatesRepo {
   seedFromCatalog(): number {
     let inserted = 0;
     for (const t of CONTENT_TEMPLATE_CATALOG) {
-      const existing = this.db
-        .raw.prepare("SELECT 1 FROM content_templates WHERE id = ? AND version = ?")
+      const existing = this.db.raw
+        .prepare("SELECT 1 FROM content_templates WHERE id = ? AND version = ?")
         .get(t.id, t.version);
       if (existing) continue;
       this.db.raw
@@ -61,8 +57,8 @@ export class TemplatesRepo {
 
   /** All templates, ordered by id then version. */
   list(): ContentTemplate[] {
-    const rows = this.db
-      .raw.prepare(
+    const rows = this.db.raw
+      .prepare(
         `SELECT id, version, display_name, description, input_kinds, prompt,
                 params, capabilities, artifacts, status
          FROM content_templates ORDER BY id ASC, version DESC`,
@@ -83,8 +79,7 @@ export class TemplatesRepo {
   find(id: string, version?: number | null): ContentTemplate | null {
     let rows: Record<string, unknown>[];
     if (version === undefined || version === null) {
-      rows = this.db
-        .raw
+      rows = this.db.raw
         .prepare(
           `SELECT id, version, display_name, description, input_kinds, prompt,
                   params, capabilities, artifacts, status
@@ -92,8 +87,7 @@ export class TemplatesRepo {
         )
         .all(id) as Record<string, unknown>[];
     } else {
-      rows = this.db
-        .raw
+      rows = this.db.raw
         .prepare(
           `SELECT id, version, display_name, description, input_kinds, prompt,
                   params, capabilities, artifacts, status

@@ -136,16 +136,16 @@ Status: **documented, DRY-RUN complete, execution blocked on owner token.**
 The following was verified in M08 (Release Engineering) without executing
 against GitLab (no credentials available):
 
-| Check                                        | Result                                                                                       |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `.gitlab-ci.yml` exists and is valid YAML    | PASS — mirrors `.github/workflows/ci.yml` (quality + conformance + secret-scan + docker)      |
-| CI parity: same jobs, same steps             | PASS — quality (lint/format/typecheck/test/build/openapi), conformance C1–C6, secret-scan    |
-| OpenAPI validation step present in GitLab CI | PASS — `npx tsx apps/server/scripts/openapi-validate.ts` added to quality job                |
-| Docker stage gated behind `BUILD_DOCKER=1`   | PASS — no unintended Docker builds without explicit opt-in                                   |
-| No secrets in `.gitlab-ci.yml`               | PASS — no tokens, keys, or credentials in the file                                           |
-| `gitlab` remote not yet configured           | EXPECTED — requires owner token (step 4.2)                                                   |
-| GitLab project not yet created               | EXPECTED — requires owner token (step 4.1)                                                   |
-| No runner provisioned                        | EXPECTED — requires explicit maintainer approval (§4.4)                                      |
+| Check                                        | Result                                                                                    |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `.gitlab-ci.yml` exists and is valid YAML    | PASS — mirrors `.github/workflows/ci.yml` (quality + conformance + secret-scan + docker)  |
+| CI parity: same jobs, same steps             | PASS — quality (lint/format/typecheck/test/build/openapi), conformance C1–C6, secret-scan |
+| OpenAPI validation step present in GitLab CI | PASS — `npx tsx apps/server/scripts/openapi-validate.ts` added to quality job             |
+| Docker stage gated behind `BUILD_DOCKER=1`   | PASS — no unintended Docker builds without explicit opt-in                                |
+| No secrets in `.gitlab-ci.yml`               | PASS — no tokens, keys, or credentials in the file                                        |
+| `gitlab` remote not yet configured           | EXPECTED — requires owner token (step 4.2)                                                |
+| GitLab project not yet created               | EXPECTED — requires owner token (step 4.1)                                                |
+| No runner provisioned                        | EXPECTED — requires explicit maintainer approval (§4.4)                                   |
 
 **Blocked items (owner action required):**
 

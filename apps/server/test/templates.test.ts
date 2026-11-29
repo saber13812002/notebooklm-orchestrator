@@ -148,7 +148,10 @@ describe("M09: list_templates (MCP)", () => {
     const res = await app.inject({
       method: "POST",
       url: "/mcp",
-      headers: { authorization: `Bearer ${readOnly.plaintext}`, "content-type": "application/json" },
+      headers: {
+        authorization: `Bearer ${readOnly.plaintext}`,
+        "content-type": "application/json",
+      },
       payload: JSON.stringify({
         jsonrpc: "2.0",
         id: 1,

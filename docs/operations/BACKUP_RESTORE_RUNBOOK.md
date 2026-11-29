@@ -7,16 +7,16 @@ current host (`172.30.0.133`). It applies to the systemd deployment
 
 ## 1. What to back up
 
-| Path                     | What                                   | Frequency   | Retention |
-| ------------------------ | -------------------------------------- | ----------- | --------- |
-| `data/nlo.sqlite`        | Main database (jobs, accounts, tokens, events, artifacts) | Every deploy (automated by `deploy/deploy.sh`) + weekly manual | 5 per kind (auto), 30 days (manual) |
-| `.env`                   | Environment config (no secrets — secrets are in vault) | Every deploy (automated) | 5 (auto) |
-| `data/archives/`         | Job archives (uploaded audio, documents, generated outputs) | Daily (cron) | 30 days |
-| `data/vault/`            | Encrypted credential store (AES-256-GCM) | Daily (cron) | 30 days |
-| `data/sessions/`         | Auth session files (0700)              | Daily (cron) | 7 days    |
-| `data/backups/`          | Deploy-time backups (sqlite + .env)    | Every deploy | 5 (auto)  |
-| `data/venv/`             | Python virtualenv (recreatable)        | On change   | —         |
-| `data/vendor/`           | xray binary + geo files (recreatable)  | On change   | —         |
+| Path              | What                                                        | Frequency                                                      | Retention                           |
+| ----------------- | ----------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------- |
+| `data/nlo.sqlite` | Main database (jobs, accounts, tokens, events, artifacts)   | Every deploy (automated by `deploy/deploy.sh`) + weekly manual | 5 per kind (auto), 30 days (manual) |
+| `.env`            | Environment config (no secrets — secrets are in vault)      | Every deploy (automated)                                       | 5 (auto)                            |
+| `data/archives/`  | Job archives (uploaded audio, documents, generated outputs) | Daily (cron)                                                   | 30 days                             |
+| `data/vault/`     | Encrypted credential store (AES-256-GCM)                    | Daily (cron)                                                   | 30 days                             |
+| `data/sessions/`  | Auth session files (0700)                                   | Daily (cron)                                                   | 7 days                              |
+| `data/backups/`   | Deploy-time backups (sqlite + .env)                         | Every deploy                                                   | 5 (auto)                            |
+| `data/venv/`      | Python virtualenv (recreatable)                             | On change                                                      | —                                   |
+| `data/vendor/`    | xray binary + geo files (recreatable)                       | On change                                                      | —                                   |
 
 ### 1.1 What NOT to back up
 

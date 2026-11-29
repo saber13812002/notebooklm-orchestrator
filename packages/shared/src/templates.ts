@@ -241,7 +241,11 @@ export const CONTENT_TEMPLATE_CATALOG: readonly ContentTemplate[] = [
     ],
     capabilities: ["generate.audio.deep_dive"],
     artifacts: [
-      { kind: "audio", mediaType: "audio/*", note: "deep-dive podcast (mp3/wav/m4a/ogg per provider)" },
+      {
+        kind: "audio",
+        mediaType: "audio/*",
+        note: "deep-dive podcast (mp3/wav/m4a/ogg per provider)",
+      },
       { kind: "transcript", mediaType: "application/srt", note: "SRT transcript of the podcast" },
     ],
     status: "active",
@@ -294,7 +298,11 @@ export const CONTENT_TEMPLATE_CATALOG: readonly ContentTemplate[] = [
     ],
     capabilities: ["generate.audio.debate"],
     artifacts: [
-      { kind: "audio", mediaType: "audio/*", note: "debate podcast (mp3/wav/m4a/ogg per provider)" },
+      {
+        kind: "audio",
+        mediaType: "audio/*",
+        note: "debate podcast (mp3/wav/m4a/ogg per provider)",
+      },
       { kind: "transcript", mediaType: "application/srt", note: "SRT transcript of the podcast" },
     ],
     status: "active",

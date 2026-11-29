@@ -16,11 +16,11 @@ and architecture doc
 [`NLO_CONTENT_INTAKE_ARCHITECTURE.md`](../architecture/NLO_CONTENT_INTAKE_ARCHITECTURE.md),
 M09 delivers three sub-deliverables:
 
-| Sub | Scope | Status |
-|-----|-------|--------|
-| B-P3-1 | Template engine: 4 versioned content templates (T1–T4) as data, REST + MCP surface, capability gate at job creation | COMPLETE |
+| Sub    | Scope                                                                                                                  | Status   |
+| ------ | ---------------------------------------------------------------------------------------------------------------------- | -------- |
+| B-P3-1 | Template engine: 4 versioned content templates (T1–T4) as data, REST + MCP surface, capability gate at job creation    | COMPLETE |
 | B-P3-2 | PDF + Markdown extraction: `.md` always accepted (verbatim), `.pdf` config-gated via `NLO_PDF_EXTRACTION=true` (pypdf) | COMPLETE |
-| B-P3-3 | LLM metadata enrichment: best-effort, non-fatal, config-gated via `NLO_LLM_ENRICHMENT=true` | COMPLETE |
+| B-P3-3 | LLM metadata enrichment: best-effort, non-fatal, config-gated via `NLO_LLM_ENRICHMENT=true`                            | COMPLETE |
 
 ---
 
@@ -79,58 +79,60 @@ M09 delivers three sub-deliverables:
 - **Non-fatal:** Enrichment failure (LLM unreachable, timeout, invalid
   output) NEVER fails a job. The job proceeds with `enrichment: null`.
 - **Type:** `JobInput.enrichment?: { schemaVersion: 1; summary; topics[];
-  language; suggestedTitle; entityConfidence } | null`
+language; suggestedTitle; entityConfidence } | null`
 
 ---
 
 ## 3. Files Changed (this mission)
 
 ### New files
-| File | Purpose |
-|------|---------|
-| `packages/shared/src/templates.ts` | Template engine (render, validate, build prompt, find, availability) |
-| `packages/shared/test/templates.test.ts` | 25 unit tests for the template engine |
-| `apps/server/src/domain/templates.repo.ts` | SQLite repository for content templates (CRUD + seed) |
-| `apps/server/src/db/migrations/0008_content_templates.sql` | Migration: `content_templates` table |
-| `apps/server/src/api/routes/templates.ts` | REST route: `GET /api/v1/templates` |
-| `apps/server/test/templates.test.ts` | 15 integration tests (REST + MCP + template gate) |
-| `apps/server/src/domain/pdf.ts` | PDF text extraction via Python `pypdf` subprocess |
-| `apps/server/src/domain/enrichment.ts` | LLM metadata enrichment (best-effort, non-fatal) |
-| `apps/server/test/enrichment.test.ts` | 9 unit tests for `enrichMetadata` |
+
+| File                                                       | Purpose                                                              |
+| ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| `packages/shared/src/templates.ts`                         | Template engine (render, validate, build prompt, find, availability) |
+| `packages/shared/test/templates.test.ts`                   | 25 unit tests for the template engine                                |
+| `apps/server/src/domain/templates.repo.ts`                 | SQLite repository for content templates (CRUD + seed)                |
+| `apps/server/src/db/migrations/0008_content_templates.sql` | Migration: `content_templates` table                                 |
+| `apps/server/src/api/routes/templates.ts`                  | REST route: `GET /api/v1/templates`                                  |
+| `apps/server/test/templates.test.ts`                       | 15 integration tests (REST + MCP + template gate)                    |
+| `apps/server/src/domain/pdf.ts`                            | PDF text extraction via Python `pypdf` subprocess                    |
+| `apps/server/src/domain/enrichment.ts`                     | LLM metadata enrichment (best-effort, non-fatal)                     |
+| `apps/server/test/enrichment.test.ts`                      | 9 unit tests for `enrichMetadata`                                    |
 
 ### Modified files
-| File | Change |
-|------|--------|
-| `packages/shared/src/types.ts` | Added `enrichment` field to `JobInput`; added `template` field |
-| `packages/shared/src/input-capabilities.ts` | `DOCUMENT_INPUT_FORMATS` extended: `md`, `pdf` |
-| `packages/shared/src/index.ts` | Export new template functions |
-| `packages/shared/test/input-capabilities.test.ts` | Updated for `md`/`pdf` formats |
-| `apps/server/src/config.ts` | Added `pdfExtraction`, `llmEnrichmentEnabled` config |
-| `apps/server/src/app-context.ts` | Added `templates: TemplatesRepo`, `llm: InternalLlmClient` |
-| `apps/server/src/domain/jobs.repo.ts` | Added `patchInput()` method |
-| `apps/server/src/api/job-create-text.ts` | Template gate + enrichment wiring |
-| `apps/server/src/api/job-create.ts` | PDF branch + enrichment wiring |
-| `apps/server/src/api/openapi/spec.ts` | `/templates` GET path |
-| `apps/server/src/api/v1.ts` | Scope mapping for `/templates` |
-| `apps/server/src/api/routes/jobs.ts` | Template fields in create body |
-| `apps/server/src/mcp/tools.ts` | `list_templates` tool (13th) |
-| `apps/server/src/providers/mock-provider.ts` | `md`/`pdf` input capabilities |
-| `apps/server/src/providers/python-worker/python-worker-provider.ts` | `md`/`pdf` input capabilities |
-| `apps/server/test/document-sources.test.ts` | MD/PDF tests, input matrix update |
-| `apps/server/test/mcp.test.ts` | Tool count 12→13, `list_templates` in names |
+
+| File                                                                | Change                                                         |
+| ------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `packages/shared/src/types.ts`                                      | Added `enrichment` field to `JobInput`; added `template` field |
+| `packages/shared/src/input-capabilities.ts`                         | `DOCUMENT_INPUT_FORMATS` extended: `md`, `pdf`                 |
+| `packages/shared/src/index.ts`                                      | Export new template functions                                  |
+| `packages/shared/test/input-capabilities.test.ts`                   | Updated for `md`/`pdf` formats                                 |
+| `apps/server/src/config.ts`                                         | Added `pdfExtraction`, `llmEnrichmentEnabled` config           |
+| `apps/server/src/app-context.ts`                                    | Added `templates: TemplatesRepo`, `llm: InternalLlmClient`     |
+| `apps/server/src/domain/jobs.repo.ts`                               | Added `patchInput()` method                                    |
+| `apps/server/src/api/job-create-text.ts`                            | Template gate + enrichment wiring                              |
+| `apps/server/src/api/job-create.ts`                                 | PDF branch + enrichment wiring                                 |
+| `apps/server/src/api/openapi/spec.ts`                               | `/templates` GET path                                          |
+| `apps/server/src/api/v1.ts`                                         | Scope mapping for `/templates`                                 |
+| `apps/server/src/api/routes/jobs.ts`                                | Template fields in create body                                 |
+| `apps/server/src/mcp/tools.ts`                                      | `list_templates` tool (13th)                                   |
+| `apps/server/src/providers/mock-provider.ts`                        | `md`/`pdf` input capabilities                                  |
+| `apps/server/src/providers/python-worker/python-worker-provider.ts` | `md`/`pdf` input capabilities                                  |
+| `apps/server/test/document-sources.test.ts`                         | MD/PDF tests, input matrix update                              |
+| `apps/server/test/mcp.test.ts`                                      | Tool count 12→13, `list_templates` in names                    |
 
 ---
 
 ## 4. Test Evidence
 
-| Suite | Tests | Result |
-|-------|-------|--------|
-| `packages/shared/test/templates.test.ts` | 25 | PASS |
-| `apps/server/test/templates.test.ts` | 15 | PASS |
-| `apps/server/test/enrichment.test.ts` | 9 | PASS |
-| `apps/server/test/document-sources.test.ts` | 21 | PASS |
-| `apps/server/test/mcp.test.ts` | 65 | PASS |
-| `packages/shared/test/input-capabilities.test.ts` | 6 | PASS |
+| Suite                                              | Tests   | Result   |
+| -------------------------------------------------- | ------- | -------- |
+| `packages/shared/test/templates.test.ts`           | 25      | PASS     |
+| `apps/server/test/templates.test.ts`               | 15      | PASS     |
+| `apps/server/test/enrichment.test.ts`              | 9       | PASS     |
+| `apps/server/test/document-sources.test.ts`        | 21      | PASS     |
+| `apps/server/test/mcp.test.ts`                     | 65      | PASS     |
+| `packages/shared/test/input-capabilities.test.ts`  | 6       | PASS     |
 | **Full regression (excl. pre-existing E2E flake)** | **462** | **PASS** |
 
 **Total new tests this mission:** 50 (25 shared + 15 server templates + 9 enrichment + 4 document-sources delta + 1 input-capabilities delta + 2 MCP count fixes)
@@ -145,11 +147,11 @@ this mission.
 
 ## 5. Configuration
 
-| Env var | Default | Purpose |
-|---------|---------|---------|
-| `NLO_PDF_EXTRACTION` | `false` | Enable PDF uploads + pypdf extraction |
-| `NLO_LLM_ENRICHMENT` | `false` | Enable LLM metadata enrichment |
-| `NLO_INTERNAL_API_BASE_URL` | `http://172.30.0.133:4000` | LLM proxy base URL (pre-existing) |
+| Env var                     | Default                    | Purpose                               |
+| --------------------------- | -------------------------- | ------------------------------------- |
+| `NLO_PDF_EXTRACTION`        | `false`                    | Enable PDF uploads + pypdf extraction |
+| `NLO_LLM_ENRICHMENT`        | `false`                    | Enable LLM metadata enrichment        |
+| `NLO_INTERNAL_API_BASE_URL` | `http://172.30.0.133:4000` | LLM proxy base URL (pre-existing)     |
 
 ---
 
