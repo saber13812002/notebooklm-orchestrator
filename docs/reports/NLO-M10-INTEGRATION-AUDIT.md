@@ -48,38 +48,38 @@ main. This means merging M09 pulls in all of M04+M05+M07 transitively.
 
 ### 1.2 Commit Counts (ahead of main)
 
-| Branch                | Commits |
-| --------------------- | ------- |
-| m04-webhook-polling   | 1       |
-| m05-durable-recovery  | 2       |
-| m07-mcp               | 4       |
-| m09-intake-templates  | 5       |
-| m08-release-eng       | 1       |
-| m06-ui-acceptance     | 1       |
+| Branch               | Commits |
+| -------------------- | ------- |
+| m04-webhook-polling  | 1       |
+| m05-durable-recovery | 2       |
+| m07-mcp              | 4       |
+| m09-intake-templates | 5       |
+| m08-release-eng      | 1       |
+| m06-ui-acceptance    | 1       |
 
 ### 1.3 Files Changed by 2+ Branches (Potential Conflicts)
 
-| File | Branches | Count |
-| ---- | -------- | ----- |
-| `CHANGELOG.md` | M04, M05, M07, M09, M08, M06 | 6 |
-| `docs/reports/NLO-MASTER-EXECUTION-STATUS.md` | M04, M05, M07, M09, M08, M06 | 6 |
-| `apps/server/src/domain/webhooks.repo.ts` | M04, M05, M07, M09 | 4 |
-| `apps/server/src/webhooks/dispatcher.ts` | M04, M05, M07, M09 | 4 |
-| `docs/api/examples/webhook-acceptance.sh` | M04, M05, M07, M09 | 4 |
-| `docs/reports/NLO-M04-WEBHOOK-POLLING-ACCEPTANCE.md` | M05, M07, M09 | 3 |
-| `apps/server/src/app-context.ts` | M05, M07, M09 | 3 |
-| `apps/server/src/api/routes/health.ts` | M05, M07, M09 | 3 |
-| `apps/server/src/domain/jobs.lock.ts` | M05, M07, M09 | 3 |
-| `apps/server/src/queue/job-runner.ts` | M05, M07, M09 | 3 |
-| `apps/server/test/durable-recovery.test.ts` | M05, M07, M09 | 3 |
-| `docs/reports/NLO-M05-DURABLE-RECOVERY.md` | M07, M09 | 2 |
-| `apps/server/src/mcp/client.ts` | M07, M09 | 2 |
-| `apps/server/src/mcp/handler.ts` | M07, M09 | 2 |
-| `apps/server/src/mcp/protocol.ts` | M07, M09 | 2 |
-| `apps/server/src/mcp/tools.ts` | M07, M09 | 2 |
-| `apps/server/test/mcp.test.ts` | M07, M09 | 2 |
-| `apps/server/src/api/server.ts` | M07, M09 | 2 |
-| `docs/reports/NLO-M07-MCP-IMPLEMENTATION.md` | M09 | 1 |
+| File                                                 | Branches                     | Count |
+| ---------------------------------------------------- | ---------------------------- | ----- |
+| `CHANGELOG.md`                                       | M04, M05, M07, M09, M08, M06 | 6     |
+| `docs/reports/NLO-MASTER-EXECUTION-STATUS.md`        | M04, M05, M07, M09, M08, M06 | 6     |
+| `apps/server/src/domain/webhooks.repo.ts`            | M04, M05, M07, M09           | 4     |
+| `apps/server/src/webhooks/dispatcher.ts`             | M04, M05, M07, M09           | 4     |
+| `docs/api/examples/webhook-acceptance.sh`            | M04, M05, M07, M09           | 4     |
+| `docs/reports/NLO-M04-WEBHOOK-POLLING-ACCEPTANCE.md` | M05, M07, M09                | 3     |
+| `apps/server/src/app-context.ts`                     | M05, M07, M09                | 3     |
+| `apps/server/src/api/routes/health.ts`               | M05, M07, M09                | 3     |
+| `apps/server/src/domain/jobs.lock.ts`                | M05, M07, M09                | 3     |
+| `apps/server/src/queue/job-runner.ts`                | M05, M07, M09                | 3     |
+| `apps/server/test/durable-recovery.test.ts`          | M05, M07, M09                | 3     |
+| `docs/reports/NLO-M05-DURABLE-RECOVERY.md`           | M07, M09                     | 2     |
+| `apps/server/src/mcp/client.ts`                      | M07, M09                     | 2     |
+| `apps/server/src/mcp/handler.ts`                     | M07, M09                     | 2     |
+| `apps/server/src/mcp/protocol.ts`                    | M07, M09                     | 2     |
+| `apps/server/src/mcp/tools.ts`                       | M07, M09                     | 2     |
+| `apps/server/test/mcp.test.ts`                       | M07, M09                     | 2     |
+| `apps/server/src/api/server.ts`                      | M07, M09                     | 2     |
+| `docs/reports/NLO-M07-MCP-IMPLEMENTATION.md`         | M09                          | 1     |
 
 ### 1.4 Analysis
 
@@ -99,38 +99,43 @@ independent branches.
 
 ### 2.1 Merge Sequence & Results
 
-| # | Branch | SHA | Method | Conflicts | Resolution |
-| - | ------ | --- | ------ | --------- | ---------- |
-| 1 | `m04-webhook-polling` | 473db97 | Fast-forward | 0 | — |
-| 2 | `m05-durable-recovery` | 63a156d | Fast-forward | 0 | — |
-| 3 | `m07-mcp` | a47f88d | Fast-forward | 0 | — |
-| 4 | `m09-intake-templates` | 199a134 | Fast-forward | 0 | — |
-| 5 | `m08-release-eng` | 1ce108d | Merge commit (c20fe9c) | 2 | Union (CHANGELOG) + HEAD-side (board) |
-| 6 | `m06-ui-acceptance` | ab3f3a7 | Merge commit (44fa75b) | 2 | Union (CHANGELOG) + HEAD-side (board) |
+| #   | Branch                 | SHA     | Method                 | Conflicts | Resolution                            |
+| --- | ---------------------- | ------- | ---------------------- | --------- | ------------------------------------- |
+| 1   | `m04-webhook-polling`  | 473db97 | Fast-forward           | 0         | —                                     |
+| 2   | `m05-durable-recovery` | 63a156d | Fast-forward           | 0         | —                                     |
+| 3   | `m07-mcp`              | a47f88d | Fast-forward           | 0         | —                                     |
+| 4   | `m09-intake-templates` | 199a134 | Fast-forward           | 0         | —                                     |
+| 5   | `m08-release-eng`      | 1ce108d | Merge commit (c20fe9c) | 2         | Union (CHANGELOG) + HEAD-side (board) |
+| 6   | `m06-ui-acceptance`    | ab3f3a7 | Merge commit (44fa75b) | 2         | Union (CHANGELOG) + HEAD-side (board) |
 
 ### 2.2 Conflict Resolutions
 
 **Merge 5 (M08) — `CHANGELOG.md`:**
+
 - HEAD side: M09+M07+M05+M04 entries (from the chain)
 - M08 side: M08 entry (Release Engineering)
 - Resolution: **Union** — M08 entry inserted above M09 (date-ordered)
 
 **Merge 5 (M08) — `docs/reports/NLO-MASTER-EXECUTION-STATUS.md`:**
+
 - HEAD side: M09 chain version (all Wave 1 items marked DONE)
 - M08 side: main version (all items TODO) + M08 items
 - Resolution: **HEAD-side** (superset with completed statuses)
 
 **Merge 6 (M06) — `CHANGELOG.md`:**
+
 - HEAD side: M09+M08+M07+M05+M04 entries
 - M06 side: M08+M06 entries (M08 duplicated)
 - Resolution: **Union** — M06 entry appended; M08 duplicate removed
 
 **Merge 6 (M06) — `docs/reports/NLO-MASTER-EXECUTION-STATUS.md`:**
+
 - Same as Merge 5: **HEAD-side** taken
 
 ### 2.3 Post-Merge Formatting Fix
 
 16 files had pre-existing Prettier drift (introduced by mission branches):
+
 - `apps/server/scripts/openapi-validate.ts`
 - `apps/server/src/api/openapi/spec.ts`
 - `apps/server/src/domain/pdf.ts`
@@ -152,16 +157,16 @@ Fixed via `npx prettier --write`. Committed as `08e89ef`.
 
 ### 2.4 Full Verification Evidence
 
-| Check | Result | Details |
-| ----- | ------ | ------- |
-| `npm run typecheck` | ✅ PASS | All 3 workspaces (shared, server, web) |
-| `npm run lint` | ✅ PASS | eslint, zero errors |
-| `npm run build` | ✅ PASS | tsc + vite (5.64s, 1853 modules) |
-| `npm run format:check` | ✅ PASS | All files Prettier-clean (after fix) |
-| `npm test` — shared | ✅ PASS | 13 files, **153 tests** |
-| `npm test` — server | ✅ PASS | 37 files, **464 tests** |
-| `npm test` — web | ✅ PASS | 4 files, **30 tests** |
-| **Total** | **✅ 647/647** | **54 files, 0 failures** |
+| Check                  | Result         | Details                                |
+| ---------------------- | -------------- | -------------------------------------- |
+| `npm run typecheck`    | ✅ PASS        | All 3 workspaces (shared, server, web) |
+| `npm run lint`         | ✅ PASS        | eslint, zero errors                    |
+| `npm run build`        | ✅ PASS        | tsc + vite (5.64s, 1853 modules)       |
+| `npm run format:check` | ✅ PASS        | All files Prettier-clean (after fix)   |
+| `npm test` — shared    | ✅ PASS        | 13 files, **153 tests**                |
+| `npm test` — server    | ✅ PASS        | 37 files, **464 tests**                |
+| `npm test` — web       | ✅ PASS        | 4 files, **30 tests**                  |
+| **Total**              | **✅ 647/647** | **54 files, 0 failures**               |
 
 **Note:** The pre-existing flaky test B-M00-1 (Windows libuv assertion in
 `e2e-text-to-podcast.test.ts`) did NOT fail in this run.
@@ -172,12 +177,12 @@ Fixed via `npx prettier --write`. Committed as `08e89ef`.
 
 ### 3.1 Path Status Summary
 
-| Path | Mock Status | Live Status | Test Count | Evidence |
-| ---- | ----------- | ----------- | ---------- | -------- |
-| **UI** | ✅ CODE-VERIFIED | ⛔ BLOCKED | 30/30 (web) | M06 code-level audit, 3,802 lines |
-| **REST** | ✅ INTEGRATION-VERIFIED | ⛔ BLOCKED | 464/464 (server) | M03 acceptance, M04 webhook 30/30 |
-| **MCP** | ✅ INTEGRATION-VERIFIED | ⛔ BLOCKED | 65/65 (MCP subset) | M07 12 tools, Streamable-HTTP |
-| **External E2E** | ✅ INTEGRATION-VERIFIED | ⛔ BLOCKED | Included in 464 server | Mock provider E2E scenarios |
+| Path             | Mock Status             | Live Status | Test Count             | Evidence                          |
+| ---------------- | ----------------------- | ----------- | ---------------------- | --------------------------------- |
+| **UI**           | ✅ CODE-VERIFIED        | ⛔ BLOCKED  | 30/30 (web)            | M06 code-level audit, 3,802 lines |
+| **REST**         | ✅ INTEGRATION-VERIFIED | ⛔ BLOCKED  | 464/464 (server)       | M03 acceptance, M04 webhook 30/30 |
+| **MCP**          | ✅ INTEGRATION-VERIFIED | ⛔ BLOCKED  | 65/65 (MCP subset)     | M07 12 tools, Streamable-HTTP     |
+| **External E2E** | ✅ INTEGRATION-VERIFIED | ⛔ BLOCKED  | Included in 464 server | Mock provider E2E scenarios       |
 
 ### 3.2 UI Path (M06)
 
@@ -223,14 +228,14 @@ Fixed via `npx prettier --write`. Committed as `08e89ef`.
 
 ### 3.6 Live Blockers (All Paths)
 
-| Blocker | Status | Dependency |
-| ------- | ------ | ---------- |
-| Python venv `0xC0000006` | TODO (M01-A) | Windows spawn failure |
-| FFmpeg installation | TODO (M01-B) | MP3 transcode prerequisite |
-| Worker ping/validate | TODO (M01-C) | After venv repair |
-| Google account verification | TODO (M01-D) | 3 stored sessions |
-| `no_account` diagnosis | TODO (M01-E) | Prerequisite for live provider |
-| Production forward deploy | WAITING_FOR_OWNER (M08-H) | Explicit approval needed |
+| Blocker                       | Status                    | Dependency                       |
+| ----------------------------- | ------------------------- | -------------------------------- |
+| Python venv `0xC0000006`      | TODO (M01-A)              | Windows spawn failure            |
+| FFmpeg installation           | TODO (M01-B)              | MP3 transcode prerequisite       |
+| Worker ping/validate          | TODO (M01-C)              | After venv repair                |
+| Google account verification   | TODO (M01-D)              | 3 stored sessions                |
+| `no_account` diagnosis        | TODO (M01-E)              | Prerequisite for live provider   |
+| Production forward deploy     | WAITING_FOR_OWNER (M08-H) | Explicit approval needed         |
 | Live job execution permission | WAITING_FOR_OWNER (M02-C) | Explicit permission for real job |
 
 ---
@@ -239,24 +244,24 @@ Fixed via `npx prettier --write`. Committed as `08e89ef`.
 
 ### 4.1 Findings
 
-| # | Severity | Finding |
-| - | -------- | ------- |
-| F1 | **INFO** | M04→M05→M07→M09 form a linear chain, not independent branches. Each later branch carries all earlier changes. This means the "6-way conflict check" is effectively a "2-way" check (chain vs M08/M06). |
-| F2 | **INFO** | Zero source code conflicts. All 4 conflicts were in documentation files (`CHANGELOG.md`, `NLO-MASTER-EXECUTION-STATUS.md`). The mission branches were architecturally independent at the code level. |
-| F3 | **LOW** | 16 files had pre-existing Prettier formatting drift from mission branches. Fixed in `08e89ef`. Future missions should run `format:check` before committing. |
-| F4 | **INFO** | M09's `list_templates` MCP tool increased the MCP tool count from 12 to 13. The M07 test suite was updated to reflect this (cross-branch integration verified by passing tests). |
-| F5 | **INFO** | The pre-existing flaky test B-M00-1 (Windows libuv assertion) did not reproduce in this run. Status: intermittent, platform-specific. |
-| F6 | **INFO** | M08's `CHANGELOG.md` entry duplicated content already in the chain's M08 entry after merge. Resolved by deduplication during conflict resolution. |
+| #   | Severity | Finding                                                                                                                                                                                                |
+| --- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| F1  | **INFO** | M04→M05→M07→M09 form a linear chain, not independent branches. Each later branch carries all earlier changes. This means the "6-way conflict check" is effectively a "2-way" check (chain vs M08/M06). |
+| F2  | **INFO** | Zero source code conflicts. All 4 conflicts were in documentation files (`CHANGELOG.md`, `NLO-MASTER-EXECUTION-STATUS.md`). The mission branches were architecturally independent at the code level.   |
+| F3  | **LOW**  | 16 files had pre-existing Prettier formatting drift from mission branches. Fixed in `08e89ef`. Future missions should run `format:check` before committing.                                            |
+| F4  | **INFO** | M09's `list_templates` MCP tool increased the MCP tool count from 12 to 13. The M07 test suite was updated to reflect this (cross-branch integration verified by passing tests).                       |
+| F5  | **INFO** | The pre-existing flaky test B-M00-1 (Windows libuv assertion) did not reproduce in this run. Status: intermittent, platform-specific.                                                                  |
+| F6  | **INFO** | M08's `CHANGELOG.md` entry duplicated content already in the chain's M08 entry after merge. Resolved by deduplication during conflict resolution.                                                      |
 
 ### 4.2 Open Blockers (WAITING_FOR_OWNER)
 
-| ID | Item | Blocking Since |
-| -- | ---- | -------------- |
-| M08-A | GitLab remote + one-way mirror | 2026-11-26 |
-| M08-E | Wiki.js publication (API creds) | 2026-11-26 |
-| M08-H | Production forward deploy | 2026-11-26 |
-| M02-C | Live job execution permission | 2026-11-26 |
-| M10-E | Merge to main + push + publication | 2026-11-29 |
+| ID    | Item                               | Blocking Since |
+| ----- | ---------------------------------- | -------------- |
+| M08-A | GitLab remote + one-way mirror     | 2026-11-26     |
+| M08-E | Wiki.js publication (API creds)    | 2026-11-26     |
+| M08-H | Production forward deploy          | 2026-11-26     |
+| M02-C | Live job execution permission      | 2026-11-26     |
+| M10-E | Merge to main + push + publication | 2026-11-29     |
 
 ### 4.3 Environment Prerequisites for Live Verification
 

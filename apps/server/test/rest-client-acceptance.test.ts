@@ -2,13 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { ApiCodes } from "@nlo/shared";
 import { buildApp } from "../src/api/server.js";
-import {
-  makeAppContext,
-  addAccount,
-  addNode,
-  markHealthy,
-  createJob,
-} from "./helpers.js";
+import { makeAppContext, addAccount, addNode, markHealthy, createJob } from "./helpers.js";
 import type { AppContext } from "../src/app-context.js";
 
 /**
@@ -125,26 +119,20 @@ describe("M03-A: external REST client acceptance (in-process, mock provider)", (
       expect(body.statusUrl).toBe(`/api/v1/jobs/${body.jobId}`);
     });
 
-    it(
-      "F03: poll GET /jobs/:id -> terminal SUCCEEDED (mock provider)",
-      async () => {
-        const created = await running!.app.inject({
-          method: "POST",
-          url: "/api/v1/notebooks/from-text",
-          headers: { "content-type": "application/json" },
-          payload: JSON.stringify({ text: "Poll me to a terminal state." }),
-        });
-        const jobId = (created.json() as { jobId: string }).jobId;
-        const final = await pollToTerminal(running!.app, jobId);
-        expect(final.status).toBe("SUCCEEDED");
-        expect(final.progress).toBe(100);
-      },
-      30_000,
-    );
+    it("F03: poll GET /jobs/:id -> terminal SUCCEEDED (mock provider)", async () => {
+      const created = await running!.app.inject({
+        method: "POST",
+        url: "/api/v1/notebooks/from-text",
+        headers: { "content-type": "application/json" },
+        payload: JSON.stringify({ text: "Poll me to a terminal state." }),
+      });
+      const jobId = (created.json() as { jobId: string }).jobId;
+      const final = await pollToTerminal(running!.app, jobId);
+      expect(final.status).toBe("SUCCEEDED");
+      expect(final.progress).toBe(100);
+    }, 30_000);
 
-    it(
-      "F04: GET /jobs/:id/events -> 200 timeline array",
-      async () => {
+    it("F04: GET /jobs/:id/events -> 200 timeline array", async () => {
       const created = await running!.app.inject({
         method: "POST",
         url: "/api/v1/notebooks/from-text",
@@ -161,13 +149,9 @@ describe("M03-A: external REST client acceptance (in-process, mock provider)", (
       expect(events.length).toBeGreaterThan(0);
       const types = events.map((e) => e.type);
       expect(types).toContain("succeeded");
-    },
-    30_000,
-    );
+    }, 30_000);
 
-    it(
-      "F05: GET /jobs/:id/attempts -> 200 attempt history (one ok attempt)",
-      async () => {
+    it("F05: GET /jobs/:id/attempts -> 200 attempt history (one ok attempt)", async () => {
       const created = await running!.app.inject({
         method: "POST",
         url: "/api/v1/notebooks/from-text",
@@ -177,18 +161,17 @@ describe("M03-A: external REST client acceptance (in-process, mock provider)", (
       const jobId = (created.json() as { jobId: string }).jobId;
       await pollToTerminal(running!.app, jobId);
 
-      const res = await running!.app.inject({ method: "GET", url: `/api/v1/jobs/${jobId}/attempts` });
+      const res = await running!.app.inject({
+        method: "GET",
+        url: `/api/v1/jobs/${jobId}/attempts`,
+      });
       expect(res.statusCode).toBe(200);
       const attempts = res.json() as { outcome: string }[];
       expect(attempts.length).toBe(1);
       expect(attempts[0]!.outcome).toBe("ok");
-    },
-    30_000,
-    );
+    }, 30_000);
 
-    it(
-      "F06+07: GET /jobs/:id/artifacts -> list; download -> exact bytes + headers",
-      async () => {
+    it("F06+07: GET /jobs/:id/artifacts -> list; download -> exact bytes + headers", async () => {
       const created = await running!.app.inject({
         method: "POST",
         url: "/api/v1/notebooks/from-text",
@@ -223,9 +206,7 @@ describe("M03-A: external REST client acceptance (in-process, mock provider)", (
       expect(dl.headers["content-type"]).toBe(art.mediaType);
       expect(dl.headers["content-length"]).toBe(String(art.size));
       expect(dl.rawPayload.length).toBe(art.size);
-    },
-    30_000,
-    );
+    }, 30_000);
 
     it("F08: GET /jobs?status=&search=&limit=&offset= -> paginated envelope", async () => {
       // Seed: 2 jobs via HTTP, 1 via repo (distinct prompt for search).
@@ -285,7 +266,10 @@ describe("M03-A: external REST client acceptance (in-process, mock provider)", (
       });
       const jobId = (c.json() as { jobId: string }).jobId;
 
-      const res = await running!.app.inject({ method: "POST", url: `/api/v1/jobs/${jobId}/cancel` });
+      const res = await running!.app.inject({
+        method: "POST",
+        url: `/api/v1/jobs/${jobId}/cancel`,
+      });
       expect(res.statusCode).toBe(200);
       const body = res.json() as { ok: boolean; cancelled: boolean; status: string };
       expect(body.ok).toBe(true);
@@ -296,53 +280,53 @@ describe("M03-A: external REST client acceptance (in-process, mock provider)", (
       expect(job!.status).toBe("CANCELLED");
 
       // Terminal no-op: cancelling again reports "already terminal".
-      const again = await running!.app.inject({ method: "POST", url: `/api/v1/jobs/${jobId}/cancel` });
+      const again = await running!.app.inject({
+        method: "POST",
+        url: `/api/v1/jobs/${jobId}/cancel`,
+      });
       expect(again.statusCode).toBe(200);
       expect((again.json() as { cancelled: boolean }).cancelled).toBe(false);
       expect((again.json() as { note: string }).note).toBe("already terminal");
     });
 
-    it(
-      "F09b: POST /jobs/:id/cancel on RUNNING job -> CANCEL_REQUESTED, runner finalizes CANCELLED",
-      async () => {
-        // A real provider run that is slow enough to be mid-RUNNING.
-        (running!.ctx.provider as { delayMs?: number }).delayMs = 4000;
+    it("F09b: POST /jobs/:id/cancel on RUNNING job -> CANCEL_REQUESTED, runner finalizes CANCELLED", async () => {
+      // A real provider run that is slow enough to be mid-RUNNING.
+      (running!.ctx.provider as { delayMs?: number }).delayMs = 4000;
 
-        const c = await running!.app.inject({
-          method: "POST",
-          url: "/api/v1/notebooks/from-text",
-          headers: { "content-type": "application/json" },
-          payload: JSON.stringify({ text: "Cancel me while running." }),
-        });
-        const jobId = (c.json() as { jobId: string }).jobId;
+      const c = await running!.app.inject({
+        method: "POST",
+        url: "/api/v1/notebooks/from-text",
+        headers: { "content-type": "application/json" },
+        payload: JSON.stringify({ text: "Cancel me while running." }),
+      });
+      const jobId = (c.json() as { jobId: string }).jobId;
 
-        // Wait until the runner has driven the job to RUNNING (real state
-        // machine — the same path an external client observes over HTTP).
-        const t0 = Date.now();
-        for (;;) {
-          const j = running!.ctx.jobs.get(jobId);
-          if (j?.status === "RUNNING") break;
-          if (Date.now() - t0 > 15_000) throw new Error(`job stuck at ${j?.status}`);
-          await new Promise((r) => setTimeout(r, 50));
-        }
+      // Wait until the runner has driven the job to RUNNING (real state
+      // machine — the same path an external client observes over HTTP).
+      const t0 = Date.now();
+      for (;;) {
+        const j = running!.ctx.jobs.get(jobId);
+        if (j?.status === "RUNNING") break;
+        if (Date.now() - t0 > 15_000) throw new Error(`job stuck at ${j?.status}`);
+        await new Promise((r) => setTimeout(r, 50));
+      }
 
-        const res = await running!.app.inject({ method: "POST", url: `/api/v1/jobs/${jobId}/cancel` });
-        expect(res.statusCode).toBe(200);
-        const body = res.json() as { ok: boolean; cancelled: boolean; status: string };
-        expect(body.ok).toBe(true);
-        expect(body.cancelled).toBe(true);
-        expect(body.status).toBe("CANCEL_REQUESTED");
+      const res = await running!.app.inject({
+        method: "POST",
+        url: `/api/v1/jobs/${jobId}/cancel`,
+      });
+      expect(res.statusCode).toBe(200);
+      const body = res.json() as { ok: boolean; cancelled: boolean; status: string };
+      expect(body.ok).toBe(true);
+      expect(body.cancelled).toBe(true);
+      expect(body.status).toBe("CANCEL_REQUESTED");
 
-        // The runner finalizes the abort (CANCEL_REQUESTED -> CANCELLED).
-        const final = await pollToTerminal(running!.app, jobId);
-        expect(final.status).toBe("CANCELLED");
-      },
-      30_000,
-    );
+      // The runner finalizes the abort (CANCEL_REQUESTED -> CANCELLED).
+      const final = await pollToTerminal(running!.app, jobId);
+      expect(final.status).toBe("CANCELLED");
+    }, 30_000);
 
-    it(
-      "F10: POST /jobs/:id/requeue on NEEDS_ATTENTION -> QUEUED; 409 invalid_state_transition otherwise",
-      async () => {
+    it("F10: POST /jobs/:id/requeue on NEEDS_ATTENTION -> QUEUED; 409 invalid_state_transition otherwise", async () => {
       const c = await running!.app.inject({
         method: "POST",
         url: "/api/v1/notebooks/from-text",
@@ -352,11 +336,12 @@ describe("M03-A: external REST client acceptance (in-process, mock provider)", (
       const jobId = (c.json() as { jobId: string }).jobId;
 
       // 409 while CREATED (not NEEDS_ATTENTION).
-      const bad = await running!.app.inject({ method: "POST", url: `/api/v1/jobs/${jobId}/requeue` });
+      const bad = await running!.app.inject({
+        method: "POST",
+        url: `/api/v1/jobs/${jobId}/requeue`,
+      });
       expect(bad.statusCode).toBe(409);
-      expect((bad.json() as { error: { code: string } }).error.code).toBe(
-        ApiCodes.invalidState,
-      );
+      expect((bad.json() as { error: { code: string } }).error.code).toBe(ApiCodes.invalidState);
 
       // Drive the job through the legal chain to RUNNING, then to
       // NEEDS_ATTENTION (the state the runner lands on ambiguous outcomes).
@@ -366,18 +351,19 @@ describe("M03-A: external REST client acceptance (in-process, mock provider)", (
       running!.ctx.jobs.setStatus(jobId, "WAITING_FOR_PROXY");
       running!.ctx.jobs.setStatus(jobId, "RUNNING");
       running!.ctx.jobs.setStatus(jobId, "NEEDS_ATTENTION");
-      const ok = await running!.app.inject({ method: "POST", url: `/api/v1/jobs/${jobId}/requeue` });
+      const ok = await running!.app.inject({
+        method: "POST",
+        url: `/api/v1/jobs/${jobId}/requeue`,
+      });
       expect(ok.statusCode).toBe(200);
-      expect((ok.json() as { ok: boolean; status: string })).toEqual({
+      expect(ok.json() as { ok: boolean; status: string }).toEqual({
         ok: true,
         status: "QUEUED",
       });
 
       const job = running!.ctx.jobs.get(jobId);
       expect(job!.status).toBe("QUEUED");
-    },
-    30_000,
-    );
+    }, 30_000);
 
     it("F11: GET /jobs/:nonexistent -> 404 with the documented error envelope", async () => {
       const res = await running!.app.inject({ method: "GET", url: "/api/v1/jobs/nonexistent_j" });
@@ -558,8 +544,10 @@ describe("M03-A: external REST client acceptance (in-process, mock provider)", (
       expect(put.json()).toEqual({ ok: true, updated: ["jobsMaxAttemptsDefault"] });
 
       const after = await app.inject({ method: "GET", url: "/api/v1/settings" });
-      expect((after.json() as { settings: { jobsMaxAttemptsDefault: number } }).settings
-        .jobsMaxAttemptsDefault).toBe(5);
+      expect(
+        (after.json() as { settings: { jobsMaxAttemptsDefault: number } }).settings
+          .jobsMaxAttemptsDefault,
+      ).toBe(5);
     });
 
     it("PUT /settings with no fields -> 400; out-of-range value -> 400 validation_error", async () => {
@@ -571,9 +559,7 @@ describe("M03-A: external REST client acceptance (in-process, mock provider)", (
         payload: JSON.stringify({}),
       });
       expect(empty.statusCode).toBe(400);
-      expect((empty.json() as { error: { code: string } }).error.code).toBe(
-        ApiCodes.validation,
-      );
+      expect((empty.json() as { error: { code: string } }).error.code).toBe(ApiCodes.validation);
 
       const oob = await app.inject({
         method: "PUT",
@@ -587,18 +573,30 @@ describe("M03-A: external REST client acceptance (in-process, mock provider)", (
   });
 
   // --- 15. Templates ---------------------------------------------------------
-  describe("templates (F15) — contract drift D-M03-1", () => {
+  // NOTE (M10-E): D-M03-1 found this endpoint missing when M03 ran (2026-11-26).
+  // M09 (merged 2026-11-27) implemented `GET /api/v1/templates` (T1-T4 catalog,
+  // ADR-002 decision 4), so the 404 expectation is superseded. The drift finding
+  // is closed by M09; these assertions now verify the implemented contract.
+  describe("templates (F15) — D-M03-1 closed by M09", () => {
     beforeEach(async () => {
       running = await startApp({});
     });
 
-    it("GET /api/v1/templates -> 404 (endpoint not implemented; docs/wiki implies existence)", async () => {
+    it("GET /api/v1/templates -> 200 with seeded catalog (T1-T4)", async () => {
       const res = await running!.app.inject({ method: "GET", url: "/api/v1/templates" });
-      expect(res.statusCode).toBe(404);
-      expect((res.json() as { error: { code: string } }).error.code).toBe(ApiCodes.notFound);
+      expect(res.statusCode).toBe(200);
+      const body = res.json() as { templates: Array<{ id: string; version: number; available: boolean }> };
+      expect(Array.isArray(body.templates)).toBe(true);
+      expect(body.templates.length).toBeGreaterThanOrEqual(4);
+      const ids = body.templates.map((t) => t.id);
+      expect(ids).toContain("t1_deep_dive");
+      for (const t of body.templates) {
+        expect(t.version).toBeGreaterThanOrEqual(1);
+        expect(typeof t.available).toBe("boolean");
+      }
     });
 
-    it("POST /api/v1/templates -> 404 (no template management surface)", async () => {
+    it("POST /api/v1/templates -> 404 (read-only catalog; no write surface)", async () => {
       const res = await running!.app.inject({
         method: "POST",
         url: "/api/v1/templates",

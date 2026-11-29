@@ -112,13 +112,13 @@ Since M02-C did not run, M02-D is the readiness assessment rather than a post-ru
 
 ## 5. Verification
 
-| Check               | Result     | Details                                                                                             |
-| ------------------- | ---------- | --------------------------------------------------------------------------------------------------- |
-| `npm run typecheck` | ✅ PASS    | shared + server + web, zero errors (run on this branch, 2026-11-29)                                 |
-| `npm run lint`      | ✅ PASS    | `eslint .`, zero errors                                                                             |
-| `npm test` (shared) | ✅ PASS    | 128/128                                                                                             |
-| `npm test` (server)   | ✅ 357/357 | 33 test files passed (the B-M00-1 Windows libuv flake did not reproduce this run) |
-| `npm test` (web)    | ✅ PASS    | 30/30                                                                                               |
+| Check               | Result     | Details                                                                           |
+| ------------------- | ---------- | --------------------------------------------------------------------------------- |
+| `npm run typecheck` | ✅ PASS    | shared + server + web, zero errors (run on this branch, 2026-11-29)               |
+| `npm run lint`      | ✅ PASS    | `eslint .`, zero errors                                                           |
+| `npm test` (shared) | ✅ PASS    | 128/128                                                                           |
+| `npm test` (server) | ✅ 357/357 | 33 test files passed (the B-M00-1 Windows libuv flake did not reproduce this run) |
+| `npm test` (web)    | ✅ PASS    | 30/30                                                                             |
 
 No product code was changed by this mission (docs-only), matching M01's scope.
 

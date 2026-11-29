@@ -13,71 +13,71 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 
 ### Wave 1 (immediate, parallel)
 
-| ID    | Mission | Task                                                   | Status              | Branch/Worktree        | Notes                                |
-| ----- | ------- | ------------------------------------------------------ | ------------------- | ---------------------- | ------------------------------------ |
+| ID    | Mission | Task                                                   | Status              | Branch/Worktree        | Notes                                                                                 |
+| ----- | ------- | ------------------------------------------------------ | ------------------- | ---------------------- | ------------------------------------------------------------------------------------- |
 | M01-A | M01     | Diagnose + repair Python venv `0xC0000006`             | `DONE`              | `m01-live-env`         | Re-verified 11-29: Python 3.13.15, notebooklm-py 0.8.5, `0xC0000006` not reproducible |
 | M01-B | M01     | Install/verify FFmpeg (`NLO_FFMPEG_BIN`)               | `BLOCKED`           | `m01-live-env`         | Re-verified 11-29: absent; optional (WAV fallback); defer to M02                      |
 | M01-C | M01     | Verify worker ping/validate locally                    | `DONE`              | `m01-live-env`         | Re-verified 11-29: ping -> ok:true, v0.8.5, playwright:true                           |
-| M01-D | M01     | Check Google accounts (within existing permission)     | `DONE`              | `m01-live-env`         | Re-verified 11-29: 3 accounts, all enabled=0, sessions 14d old                         |
-| M01-E | M01     | Diagnose + fix `no_account` cause                      | `BLOCKED`           | `m01-live-env`         | Code trace complete; root cause environmental (enabled=0 + TTL); fix needs owner       |
-| M03-A | M03     | External REST client acceptance (cURL/Python/Node)     | `DONE`              | `m03-rest-acceptance`  | v2: 19/19 in-process vitest (15 flows); v1: 23/23 cURL — both mock-verified |
-| M03-B | M03     | Fix any contract drift found                           | `DONE`              | `m03-rest-acceptance`  | D-M03-1 (templates gap, planned P4-2); D-M03-2 (doc omission); zero server defects |
-| M04-A | M04     | Webhook delivery acceptance (HMAC, retry, dead-letter) | `DONE`              | `m04-webhook-polling`  | 30/30 PASS (mock-verified)           |
-| M04-B | M04     | Manual polling acceptance                              | `DONE`              | `m04-webhook-polling`  | Client poll patterns verified        |
-| M04-C | M04     | Hourly auto-retry acceptance                           | `DONE`              | `m04-webhook-polling`  | NLO_AUTO_RETRY=1, 5000ms             |
-| M04-D | M04     | Artifact download + checksum verification              | `DONE`              | `m04-webhook-polling`  | SHA-256 verified                     |
-| M04-E | M04     | Webhook redelivery (G9 admin view if missing)          | `DONE`              | `m04-webhook-polling`  | Delivery log, no leak                |
-| M05-A | M05     | Durable recovery testing (crash-mid-podcast)           | `DONE`              | `m05-durable-recovery` | Crash/restart/DB-reopen verified     |
-| M05-B | M05     | Job lock verification                                  | `DONE`              | `m05-durable-recovery` | Settle-once, stand-down verified     |
-| M05-C | M05     | Worker restart recovery                                | `DONE`              | `m05-durable-recovery` | No duplicate execution verified      |
-| M05-D | M05     | Safe retry + checkpoint + idempotency                  | `DONE`              | `m05-durable-recovery` | Ambiguous never auto-retry verified  |
-| M05-E | M05     | Fault injection (isolated env)                         | `DONE`              | `m05-durable-recovery` | 9 scenarios, no data loss            |
-| M05-F | M05     | Fix R-1 (`refresh()` return → stand down)              | `DONE`              | `m05-durable-recovery` | Defect proven + fixed (Risk A)       |
-| M05-G | M05     | Fix flaky test B-M00-1                                 | `TODO`              | `m05-durable-recovery` | Pre-existing libuv flake, deferred   |
-| M07-A | M07     | MCP server: `/mcp` Streamable-HTTP endpoint            | `DONE`              | `m07-mcp`              | 12 tools, Bearer token auth          |
-| M07-B | M07     | MCP tool schemas (JSON Schema per tool)                | `DONE`              | `m07-mcp`              | Match REST routes                    |
-| M07-C | M07     | MCP protocol test with Mock Provider                   | `DONE`              | `m07-mcp`              | 65/65 PASS (mock-verified)           |
-| M07-D | M07     | MCP client adapter (provider kind `mcp_client`)        | `DONE`              | `m07-mcp`              | In-repo McpClient                    |
-| M07-E | M07     | Consumer docs (MCP integration guide)                  | `DONE`              | `m07-mcp`              | Report + architecture update         |
-| M09-A | M09     | Content Intake v2: PDF extraction                      | `DONE`              | `m09-intake-templates` | NLO_PDF_EXTRACTION gate, pypdf       |
-| M09-B | M09     | Content Intake v2: Markdown extraction                 | `DONE`              | `m09-intake-templates` | Always accepted, verbatim UTF-8      |
-| M09-C | M09     | Content Intake v2: URL fetch (SSRF-guarded)            | `DEFERRED`          | `m09-intake-templates` | Out of scope for M09 (Phase G)       |
-| M09-D | M09     | Template engine: versioned data store                  | `DONE`              | `m09-intake-templates` | `GET /api/v1/templates`              |
-| M09-E | M09     | Template registry + versioning API                     | `DONE`              | `m09-intake-templates` | T1-T4 catalog, job binding           |
-| M09-F | M09     | Tests + OpenAPI for intake/templates                   | `DONE`              | `m09-intake-templates` | 50+ new tests, OpenAPI documented    |
-| M09-G | M09     | LLM metadata enrichment (best-effort)                  | `DONE`              | `m09-intake-templates` | NLO_LLM_ENRICHMENT gate, 9/9 tests   |
-| M08-A | M08     | GitLab remote + one-way mirror                         | `WAITING_FOR_OWNER` | `m08-release-eng`      | Needs GitLab URL/creds               |
-| M08-B | M08     | GitLab CI parity + secret-scan gate                    | `DONE`              | `m08-release-eng`      | OpenAPI validation in both CIs       |
-| M08-C | M08     | README refresh (install, env, tests, deploy, API)      | `DONE`              | `m08-release-eng`      | M07/M08/M09 docs + capability table  |
-| M08-D | M08     | OpenAPI validation in CI                               | `DONE`              | `m08-release-eng`      | 50 paths, structural validator       |
-| M08-E | M08     | Customer docs: Wiki.js publication                     | `WAITING_FOR_OWNER` | `m08-release-eng`      | Needs Wiki.js API creds              |
-| M08-F | M08     | Backup/Restore runbook                                 | `DONE`              | `m08-release-eng`      | 8 paths, 5 restore procedures, DR    |
-| M08-G | M08     | Release engineering (tagging, Docker build verify)     | `DONE`              | `m08-release-eng`      | `scripts/release.sh` + docs          |
-| M08-H | M08     | Production forward deploy (`278273a` → `08c1848`)      | `WAITING_FOR_OWNER` | `m08-release-eng`      | Explicit approval needed             |
+| M01-D | M01     | Check Google accounts (within existing permission)     | `DONE`              | `m01-live-env`         | Re-verified 11-29: 3 accounts, all enabled=0, sessions 14d old                        |
+| M01-E | M01     | Diagnose + fix `no_account` cause                      | `BLOCKED`           | `m01-live-env`         | Code trace complete; root cause environmental (enabled=0 + TTL); fix needs owner      |
+| M03-A | M03     | External REST client acceptance (cURL/Python/Node)     | `DONE`              | `m03-rest-acceptance`  | v2: 19/19 in-process vitest (15 flows); v1: 23/23 cURL — both mock-verified           |
+| M03-B | M03     | Fix any contract drift found                           | `DONE`              | `m03-rest-acceptance`  | D-M03-1 (templates gap, planned P4-2); D-M03-2 (doc omission); zero server defects    |
+| M04-A | M04     | Webhook delivery acceptance (HMAC, retry, dead-letter) | `DONE`              | `m04-webhook-polling`  | 30/30 PASS (mock-verified)                                                            |
+| M04-B | M04     | Manual polling acceptance                              | `DONE`              | `m04-webhook-polling`  | Client poll patterns verified                                                         |
+| M04-C | M04     | Hourly auto-retry acceptance                           | `DONE`              | `m04-webhook-polling`  | NLO_AUTO_RETRY=1, 5000ms                                                              |
+| M04-D | M04     | Artifact download + checksum verification              | `DONE`              | `m04-webhook-polling`  | SHA-256 verified                                                                      |
+| M04-E | M04     | Webhook redelivery (G9 admin view if missing)          | `DONE`              | `m04-webhook-polling`  | Delivery log, no leak                                                                 |
+| M05-A | M05     | Durable recovery testing (crash-mid-podcast)           | `DONE`              | `m05-durable-recovery` | Crash/restart/DB-reopen verified                                                      |
+| M05-B | M05     | Job lock verification                                  | `DONE`              | `m05-durable-recovery` | Settle-once, stand-down verified                                                      |
+| M05-C | M05     | Worker restart recovery                                | `DONE`              | `m05-durable-recovery` | No duplicate execution verified                                                       |
+| M05-D | M05     | Safe retry + checkpoint + idempotency                  | `DONE`              | `m05-durable-recovery` | Ambiguous never auto-retry verified                                                   |
+| M05-E | M05     | Fault injection (isolated env)                         | `DONE`              | `m05-durable-recovery` | 9 scenarios, no data loss                                                             |
+| M05-F | M05     | Fix R-1 (`refresh()` return → stand down)              | `DONE`              | `m05-durable-recovery` | Defect proven + fixed (Risk A)                                                        |
+| M05-G | M05     | Fix flaky test B-M00-1                                 | `TODO`              | `m05-durable-recovery` | Pre-existing libuv flake, deferred                                                    |
+| M07-A | M07     | MCP server: `/mcp` Streamable-HTTP endpoint            | `DONE`              | `m07-mcp`              | 12 tools, Bearer token auth                                                           |
+| M07-B | M07     | MCP tool schemas (JSON Schema per tool)                | `DONE`              | `m07-mcp`              | Match REST routes                                                                     |
+| M07-C | M07     | MCP protocol test with Mock Provider                   | `DONE`              | `m07-mcp`              | 65/65 PASS (mock-verified)                                                            |
+| M07-D | M07     | MCP client adapter (provider kind `mcp_client`)        | `DONE`              | `m07-mcp`              | In-repo McpClient                                                                     |
+| M07-E | M07     | Consumer docs (MCP integration guide)                  | `DONE`              | `m07-mcp`              | Report + architecture update                                                          |
+| M09-A | M09     | Content Intake v2: PDF extraction                      | `DONE`              | `m09-intake-templates` | NLO_PDF_EXTRACTION gate, pypdf                                                        |
+| M09-B | M09     | Content Intake v2: Markdown extraction                 | `DONE`              | `m09-intake-templates` | Always accepted, verbatim UTF-8                                                       |
+| M09-C | M09     | Content Intake v2: URL fetch (SSRF-guarded)            | `DEFERRED`          | `m09-intake-templates` | Out of scope for M09 (Phase G)                                                        |
+| M09-D | M09     | Template engine: versioned data store                  | `DONE`              | `m09-intake-templates` | `GET /api/v1/templates`                                                               |
+| M09-E | M09     | Template registry + versioning API                     | `DONE`              | `m09-intake-templates` | T1-T4 catalog, job binding                                                            |
+| M09-F | M09     | Tests + OpenAPI for intake/templates                   | `DONE`              | `m09-intake-templates` | 50+ new tests, OpenAPI documented                                                     |
+| M09-G | M09     | LLM metadata enrichment (best-effort)                  | `DONE`              | `m09-intake-templates` | NLO_LLM_ENRICHMENT gate, 9/9 tests                                                    |
+| M08-A | M08     | GitLab remote + one-way mirror                         | `WAITING_FOR_OWNER` | `m08-release-eng`      | Needs GitLab URL/creds                                                                |
+| M08-B | M08     | GitLab CI parity + secret-scan gate                    | `DONE`              | `m08-release-eng`      | OpenAPI validation in both CIs                                                        |
+| M08-C | M08     | README refresh (install, env, tests, deploy, API)      | `DONE`              | `m08-release-eng`      | M07/M08/M09 docs + capability table                                                   |
+| M08-D | M08     | OpenAPI validation in CI                               | `DONE`              | `m08-release-eng`      | 50 paths, structural validator                                                        |
+| M08-E | M08     | Customer docs: Wiki.js publication                     | `WAITING_FOR_OWNER` | `m08-release-eng`      | Needs Wiki.js API creds                                                               |
+| M08-F | M08     | Backup/Restore runbook                                 | `DONE`              | `m08-release-eng`      | 8 paths, 5 restore procedures, DR                                                     |
+| M08-G | M08     | Release engineering (tagging, Docker build verify)     | `DONE`              | `m08-release-eng`      | `scripts/release.sh` + docs                                                           |
+| M08-H | M08     | Production forward deploy (`278273a` → `08c1848`)      | `WAITING_FOR_OWNER` | `m08-release-eng`      | Explicit approval needed                                                              |
 
 ### Wave 2 (after Wave 1 deps)
 
-| ID    | Mission | Task                                                       | Status              | Branch/Worktree       | Notes                                  |
-| ----- | ------- | ---------------------------------------------------------- | ------------------- | --------------------- | -------------------------------------- |
-| M02-A | M02     | Live podcast readiness check (post M01+M05)                | `DONE`              | `m02-live-acceptance` | 3/7 READY (venv/worker/proxies); accounts+sessions blocked; egress unknown    |
-| M02-B | M02     | Prepare full Live Acceptance scenario                      | `DONE`              | `m02-live-acceptance` | Text from-text scenario + 7-point checklist defined (FFmpeg-free path)        |
-| M02-C | M02     | Execute ≤1 real job (if permission exists)                 | `BLOCKED`           | `m02-live-acceptance` | Permission granted; prereqs unmet (accounts enabled=0, sessions 14d). Unblock SQL in report §3. No job consumed. |
-| M02-D | M02     | Continue real acceptance: REST/UI/Webhook/Polling/Artifact | `DONE`              | `m02-live-acceptance` | Readiness assessment: REST/UI/Webhook/Polling/Artifacts test-audited; live run is the only open item |
-| M06-A | M06     | UI acceptance: Dashboard + Job Management                  | `DONE`              | `m06-ui-acceptance`   | Code-level audit, 3,802 lines          |
-| M06-B | M06     | UI acceptance: Account Management + Artifact Player        | `DONE`              | `m06-ui-acceptance`   | Sessions, proxies, downloads           |
-| M06-C | M06     | UI acceptance: Retry/Recovery + Webhook Management         | `DONE`              | `m06-ui-acceptance`   | No gaps found                          |
-| M06-D | M06     | RTL + Responsive testing                                   | `DONE`              | `m06-ui-acceptance`   | RTL + logical CSS verified             |
-| M06-E | M06     | Fix real gaps found                                        | `DONE`              | `m06-ui-acceptance`   | No gaps — no fixes needed              |
+| ID    | Mission | Task                                                       | Status    | Branch/Worktree       | Notes                                                                                                            |
+| ----- | ------- | ---------------------------------------------------------- | --------- | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| M02-A | M02     | Live podcast readiness check (post M01+M05)                | `DONE`    | `m02-live-acceptance` | 3/7 READY (venv/worker/proxies); accounts+sessions blocked; egress unknown                                       |
+| M02-B | M02     | Prepare full Live Acceptance scenario                      | `DONE`    | `m02-live-acceptance` | Text from-text scenario + 7-point checklist defined (FFmpeg-free path)                                           |
+| M02-C | M02     | Execute ≤1 real job (if permission exists)                 | `BLOCKED` | `m02-live-acceptance` | Permission granted; prereqs unmet (accounts enabled=0, sessions 14d). Unblock SQL in report §3. No job consumed. |
+| M02-D | M02     | Continue real acceptance: REST/UI/Webhook/Polling/Artifact | `DONE`    | `m02-live-acceptance` | Readiness assessment: REST/UI/Webhook/Polling/Artifacts test-audited; live run is the only open item             |
+| M06-A | M06     | UI acceptance: Dashboard + Job Management                  | `DONE`    | `m06-ui-acceptance`   | Code-level audit, 3,802 lines                                                                                    |
+| M06-B | M06     | UI acceptance: Account Management + Artifact Player        | `DONE`    | `m06-ui-acceptance`   | Sessions, proxies, downloads                                                                                     |
+| M06-C | M06     | UI acceptance: Retry/Recovery + Webhook Management         | `DONE`    | `m06-ui-acceptance`   | No gaps found                                                                                                    |
+| M06-D | M06     | RTL + Responsive testing                                   | `DONE`    | `m06-ui-acceptance`   | RTL + logical CSS verified                                                                                       |
+| M06-E | M06     | Fix real gaps found                                        | `DONE`    | `m06-ui-acceptance`   | No gaps — no fixes needed                                                                                        |
 
 ### Final
 
-| ID    | Mission | Task                                                | Status              | Branch/Worktree   | Notes                       |
-| ----- | ------- | --------------------------------------------------- | ------------------- | ----------------- | --------------------------- |
-| M10-A | M10     | File/commit conflict check across all branches      | `DONE`              | `m10-integration` | 2-file overlap (docs only)    |
+| ID    | Mission | Task                                                | Status              | Branch/Worktree   | Notes                          |
+| ----- | ------- | --------------------------------------------------- | ------------------- | ----------------- | ------------------------------ |
+| M10-A | M10     | File/commit conflict check across all branches      | `DONE`              | `m10-integration` | 2-file overlap (docs only)     |
 | M10-B | M10     | Merge compatible changes + re-run all tests         | `DONE`              | `m10-integration` | 647/647 tests, all checks pass |
-| M10-C | M10     | 4-path acceptance (UI, REST, MCP, External E2E)     | `DONE`              | `m10-integration` | All 4 paths MOCK-verified     |
-| M10-D | M10     | Independent audit report                            | `DONE`              | `m10-integration` | NLO-M10-INTEGRATION-AUDIT.md  |
-| M10-E | M10     | Merge to main + Push + Stage/Production publication | `WAITING_FOR_OWNER` | `m10-integration` | Owner permission required     |
+| M10-C | M10     | 4-path acceptance (UI, REST, MCP, External E2E)     | `DONE`              | `m10-integration` | All 4 paths MOCK-verified      |
+| M10-D | M10     | Independent audit report                            | `DONE`              | `m10-integration` | NLO-M10-INTEGRATION-AUDIT.md   |
+| M10-E | M10     | Merge to main + Push + Stage/Production publication | `WAITING_FOR_OWNER` | `m10-integration` | Owner permission required      |
 
 ---
 
@@ -141,21 +141,21 @@ reflects **independence** (no shared state), not simultaneous execution.
 
 ## 6. Mission Log
 
-| Mission        | Start      | End        | Commit(s)     | Report                                  | Verdict                |
-| -------------- | ---------- | ---------- | ------------- | --------------------------------------- | ---------------------- |
-| M00            | 2026-11-26 | 2026-11-26 | `08c1848`     | `NLO-M00-PRODUCT-GAP-ANALYSIS.md`       | PASS (accepted)        |
-| M00-Correction | 2026-11-26 | 2026-11-26 | (this commit) | §14 addendum in M00 report              | Production re-verified |
-| M01             | 2026-11-26 | 2026-11-26 | `23b1324`     | `NLO-M01-LIVE-ENVIRONMENT-ASSESSMENT.md` | PASS (worker verified; account enablement BLOCKED on owner)       |
-| M01 (re-verify) | 2026-11-29 | 2026-11-29 | (this commit) | `NLO-M01-LIVE-ENV.md`                    | PASS (state unchanged; `no_account` root cause = environmental: enabled=0 + 14d sessions) |
-| M03            | 2026-11-26 | 2026-11-26 | `4211560`     | `NLO-M03-REST-ACCEPTANCE.md`             | PASS (v1 23/23 cURL + v2 19/19 in-process, mock-verified) |
-| M04            | 2026-11-26 | 2026-11-26 | `473db97`     | `NLO-M04-WEBHOOK-POLLING-ACCEPTANCE.md` | PASS (30/30, mock)     |
-| M05            | 2026-11-26 | 2026-11-26 | `63a156d`     | `NLO-M05-DURABLE-RECOVERY.md`           | PASS (17/17, mock)     |
-| M07            | 2026-11-26 | 2026-11-26 | `78a85ad`     | `NLO-M07-MCP-IMPLEMENTATION.md`         | PASS (65/65, mock)     |
-| M09            | 2026-11-27 | 2026-11-27 | `199a134`     | `NLO-M09-INTAKE-TEMPLATES.md`           | PASS (462 tests, mock) |
-| M08            | 2026-11-27 | 2026-11-27 | `1ce108d`     | `NLO-M08-RELEASE-ENGINEERING.md`        | PASS (documented)      |
-| M06            | 2026-11-27 | 2026-11-27 | `ab3f3a7`     | `NLO-M06-UI-ACCEPTANCE.md`              | PASS (30/30, code)     |
-| M02            | 2026-11-29 | 2026-11-29 | `bec4ca5`     | `NLO-M02-LIVE-ACCEPTANCE.md`             | PREP DONE — M02-A/B/D DONE; M02-C BLOCKED (owner: enable account + re-verify session w/ egress; then 1 live text job) |
-| M10            | 2026-11-29 | 2026-11-29 | `08e89ef`     | `NLO-M10-INTEGRATION-AUDIT.md`          | PASS (647/647, mock)   |
+| Mission         | Start      | End        | Commit(s)     | Report                                   | Verdict                                                                                                               |
+| --------------- | ---------- | ---------- | ------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| M00             | 2026-11-26 | 2026-11-26 | `08c1848`     | `NLO-M00-PRODUCT-GAP-ANALYSIS.md`        | PASS (accepted)                                                                                                       |
+| M00-Correction  | 2026-11-26 | 2026-11-26 | (this commit) | §14 addendum in M00 report               | Production re-verified                                                                                                |
+| M01             | 2026-11-26 | 2026-11-26 | `23b1324`     | `NLO-M01-LIVE-ENVIRONMENT-ASSESSMENT.md` | PASS (worker verified; account enablement BLOCKED on owner)                                                           |
+| M01 (re-verify) | 2026-11-29 | 2026-11-29 | (this commit) | `NLO-M01-LIVE-ENV.md`                    | PASS (state unchanged; `no_account` root cause = environmental: enabled=0 + 14d sessions)                             |
+| M03             | 2026-11-26 | 2026-11-26 | `4211560`     | `NLO-M03-REST-ACCEPTANCE.md`             | PASS (v1 23/23 cURL + v2 19/19 in-process, mock-verified)                                                             |
+| M04             | 2026-11-26 | 2026-11-26 | `473db97`     | `NLO-M04-WEBHOOK-POLLING-ACCEPTANCE.md`  | PASS (30/30, mock)                                                                                                    |
+| M05             | 2026-11-26 | 2026-11-26 | `63a156d`     | `NLO-M05-DURABLE-RECOVERY.md`            | PASS (17/17, mock)                                                                                                    |
+| M07             | 2026-11-26 | 2026-11-26 | `78a85ad`     | `NLO-M07-MCP-IMPLEMENTATION.md`          | PASS (65/65, mock)                                                                                                    |
+| M09             | 2026-11-27 | 2026-11-27 | `199a134`     | `NLO-M09-INTAKE-TEMPLATES.md`            | PASS (462 tests, mock)                                                                                                |
+| M08             | 2026-11-27 | 2026-11-27 | `1ce108d`     | `NLO-M08-RELEASE-ENGINEERING.md`         | PASS (documented)                                                                                                     |
+| M06             | 2026-11-27 | 2026-11-27 | `ab3f3a7`     | `NLO-M06-UI-ACCEPTANCE.md`               | PASS (30/30, code)                                                                                                    |
+| M02             | 2026-11-29 | 2026-11-29 | `bec4ca5`     | `NLO-M02-LIVE-ACCEPTANCE.md`             | PREP DONE — M02-A/B/D DONE; M02-C BLOCKED (owner: enable account + re-verify session w/ egress; then 1 live text job) |
+| M10             | 2026-11-29 | 2026-11-29 | `08e89ef`     | `NLO-M10-INTEGRATION-AUDIT.md`           | PASS (647/647, mock)                                                                                                  |
 
 ---
 
