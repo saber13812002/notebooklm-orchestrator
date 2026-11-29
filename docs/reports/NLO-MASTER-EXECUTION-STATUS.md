@@ -3,7 +3,7 @@
 **Contract:** 2026-11-26 owner directive — "NLO — CONTINUOUS AUTONOMOUS PARALLEL EXECUTION"
 **Baseline:** `main @ 08c1848` (M00 accepted)
 **Production:** `172.30.0.133` (AI-TOOLS) — **ACTIVE** on `278273a` (forward deploy pending, approval-gated)
-**Last updated:** 2026-11-29 20:30 UTC
+**Last updated:** 2026-11-29 21:00 UTC
 
 ---
 
@@ -71,13 +71,13 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 
 ### Final
 
-| ID    | Mission | Task                                                | Status              | Branch/Worktree   | Notes                          |
-| ----- | ------- | --------------------------------------------------- | ------------------- | ----------------- | ------------------------------ |
-| M10-A | M10     | File/commit conflict check across all branches      | `DONE`              | `m10-integration` | 2-file overlap (docs only)     |
-| M10-B | M10     | Merge compatible changes + re-run all tests         | `DONE`              | `m10-integration` | 647/647 tests, all checks pass |
-| M10-C | M10     | 4-path acceptance (UI, REST, MCP, External E2E)     | `DONE`              | `m10-integration` | All 4 paths MOCK-verified      |
-| M10-D | M10     | Independent audit report                            | `DONE`              | `m10-integration` | NLO-M10-INTEGRATION-AUDIT.md   |
-| M10-E | M10     | Merge to main + Push + Stage/Production publication | `WAITING_FOR_OWNER` | `m10-integration` | Owner permission required      |
+| ID    | Mission | Task                                            | Status | Branch/Worktree   | Notes                                                                                    |
+| ----- | ------- | ----------------------------------------------- | ------ | ----------------- | ---------------------------------------------------------------------------------------- |
+| M10-A | M10     | File/commit conflict check across all branches  | `DONE` | `m10-integration` | 2-file overlap (docs only)                                                               |
+| M10-B | M10     | Merge compatible changes + re-run all tests     | `DONE` | `m10-integration` | 647/647 tests, all checks pass                                                           |
+| M10-C | M10     | 4-path acceptance (UI, REST, MCP, External E2E) | `DONE` | `m10-integration` | All 4 paths MOCK-verified                                                                |
+| M10-D | M10     | Independent audit report                        | `DONE` | `m10-integration` | NLO-M10-INTEGRATION-AUDIT.md                                                             |
+| M10-E | M10     | Merge to main + Push all 11 branches            | `DONE` | `m10-integration` | main @ c5168a4; 666 tests; 11 branches pushed; production publication = M08-H (separate) |
 
 ---
 
@@ -156,6 +156,7 @@ reflects **independence** (no shared state), not simultaneous execution.
 | M06             | 2026-11-27 | 2026-11-27 | `ab3f3a7`     | `NLO-M06-UI-ACCEPTANCE.md`               | PASS (30/30, code)                                                                                                    |
 | M02             | 2026-11-29 | 2026-11-29 | `bec4ca5`     | `NLO-M02-LIVE-ACCEPTANCE.md`             | PREP DONE — M02-A/B/D DONE; M02-C BLOCKED (owner: enable account + re-verify session w/ egress; then 1 live text job) |
 | M10             | 2026-11-29 | 2026-11-29 | `08e89ef`     | `NLO-M10-INTEGRATION-AUDIT.md`           | PASS (647/647, mock)                                                                                                  |
+| M10-E           | 2026-11-29 | 2026-11-29 | `c5168a4`     | `NLO-M10-INTEGRATION-AUDIT.md`           | DONE (main @ c5168a4; 666 tests; 11 branches pushed; production publication remains M08-H)                            |
 
 ---
 

@@ -8,6 +8,42 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-29] — Mission M10-E: Final Integration — Merge to Main + Push All Branches
+
+### Done
+
+- **Merged m10-integration to main** (fast-forward): `main @ 657260f → c5168a4`.
+  21 commits, 61 files changed, +10,354 / −194.
+- **All 11 branches pushed** to `origin` (GitHub): `main`, `m10-integration`,
+  `m01-live-env`, `m02-live-acceptance`, `m03-rest-acceptance`,
+  `m04-webhook-polling`, `m05-durable-recovery`, `m06-ui-acceptance`,
+  `m07-mcp`, `m08-release-eng`, `m09-intake-templates`.
+
+### Fixed
+
+- **Stale M03 F15 templates test** — `D-M03-1` (expected `GET /api/v1/templates → 404`)
+  is superseded by M09 (merged 2026-11-27), which implemented the T1–T4 catalog.
+  Updated to verify the implemented 200 contract; POST still 404.
+- **6 doc/report files** — `prettier --write` (pre-existing format drift from the
+  mission branches surfaced by `npm run format:check`).
+
+### Verified (on updated m10-integration and main @ c5168a4)
+
+- `npm run typecheck` ✅ (shared, server, web)
+- `npm run lint` ✅
+- `npm run build` ✅ (web build)
+- `npm run format:check` ✅
+- `npm test` ✅ — **666 tests** (shared 153, server 483, web 30).
+  `e2e-text-to-podcast` B-M00-1 flake did not reproduce.
+
+### Notes
+
+- Production publication (172.30.0.133) is **not** part of M10-E; it remains
+  M08-H (`WAITING_FOR_OWNER`, explicit approval gate).
+- The 5 one-off `scripts/_resolve_*.py` conflict-resolution helpers were
+  deleted before commit (not project code).
+- Master board updated: M10-E → `DONE`.
+
 ## [2026-11-29] — Mission M01: Live Environment Re-Verification (M01-A through M01-E)
 
 ### Verified (re-run at `m01-live-env @ 23b1324`, read-only)
