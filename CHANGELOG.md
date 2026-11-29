@@ -8,6 +8,23 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-29] — Mission M01: Live Environment Re-Verification (M01-A through M01-E)
+
+### Verified (re-run at `m01-live-env @ 23b1324`, read-only)
+
+- **M01-A (Python venv):** Python 3.13.15, pip 26.2.2, `notebooklm-py` 0.8.5, `playwright` 1.64.0, `rookie-cookies` 0.6.0. All 18 packages import successfully. `0xC0000006` spawn failure **not reproducible**.
+- **M01-B (FFmpeg):** Absent from PATH and `NLO_FFMPEG_BIN` unset. Optional — WAV fallback works (FFMPEG_RUNBOOK §3). Defer to M02.
+- **M01-C (Worker ping):** `{"ok": true, "result": {"version": "0.8.5", "playwright": true}}` — PASS.
+- **M01-D (Google sessions):** 3 accounts in DB, all `enabled=0`. Default account (`acc_f95b...`) ACTIVE but disabled. All sessions `AUTHENTICATED` but last verified 2026-11-15 (14 days old, beyond 10-min TTL).
+- **M01-E (`no_account` root cause):** Code-level trace complete. Root cause is **environmental**, not a code bug: (1) all accounts have `enabled=0` → excluded by `accounts.eligible()`; (2) all sessions are 14 days old → excluded by `isUsable()` 10-minute TTL. The fail-closed behavior is correct by design. Fix requires owner action: enable default account + re-verify session (network egress).
+- **Verification:** `typecheck` ✅, `lint` ✅, `test`: shared 128/128, server 356/357 (1 pre-existing Windows libuv flake, B-M00-1), web 30/30.
+
+### Notes
+
+- No product code changed. This was a re-verification and diagnostic mission.
+- Report: [`docs/reports/NLO-M01-LIVE-ENV.md`](docs/reports/NLO-M01-LIVE-ENV.md)
+- Live provider readiness: worker functional, 2 proxy nodes enabled. Blockers: account enablement + session re-verification + owner permission for real job (M02).
+
 ## [2026-11-29] — Mission M10: Integration & Audit — **COMPLETED (MOCK-VERIFIED)**
 
 ### Added
