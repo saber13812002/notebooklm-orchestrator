@@ -585,7 +585,9 @@ describe("M03-A: external REST client acceptance (in-process, mock provider)", (
     it("GET /api/v1/templates -> 200 with seeded catalog (T1-T4)", async () => {
       const res = await running!.app.inject({ method: "GET", url: "/api/v1/templates" });
       expect(res.statusCode).toBe(200);
-      const body = res.json() as { templates: Array<{ id: string; version: number; available: boolean }> };
+      const body = res.json() as {
+        templates: Array<{ id: string; version: number; available: boolean }>;
+      };
       expect(Array.isArray(body.templates)).toBe(true);
       expect(body.templates.length).toBeGreaterThanOrEqual(4);
       const ids = body.templates.map((t) => t.id);
