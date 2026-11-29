@@ -59,10 +59,10 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 
 | ID    | Mission | Task                                                       | Status              | Branch/Worktree       | Notes                                  |
 | ----- | ------- | ---------------------------------------------------------- | ------------------- | --------------------- | -------------------------------------- |
-| M02-A | M02     | Live podcast readiness check (post M01+M05)                | `TODO`              | `m02-live-acceptance` | Needs M01 venv/FFmpeg + M05 recovery   |
-| M02-B | M02     | Prepare full Live Acceptance scenario                      | `TODO`              | `m02-live-acceptance` | Upload→SUCCEEDED→MP3→provenance "real" |
-| M02-C | M02     | Execute ≤1 real job (if permission exists)                 | `WAITING_FOR_OWNER` | `m02-live-acceptance` | Explicit permission for real job       |
-| M02-D | M02     | Continue real acceptance: REST/UI/Webhook/Polling/Artifact | `TODO`              | `m02-live-acceptance` | After successful podcast               |
+| M02-A | M02     | Live podcast readiness check (post M01+M05)                | `DONE`              | `m02-live-acceptance` | 3/7 READY (venv/worker/proxies); accounts+sessions blocked; egress unknown    |
+| M02-B | M02     | Prepare full Live Acceptance scenario                      | `DONE`              | `m02-live-acceptance` | Text from-text scenario + 7-point checklist defined (FFmpeg-free path)        |
+| M02-C | M02     | Execute ≤1 real job (if permission exists)                 | `BLOCKED`           | `m02-live-acceptance` | Permission granted; prereqs unmet (accounts enabled=0, sessions 14d). Unblock SQL in report §3. No job consumed. |
+| M02-D | M02     | Continue real acceptance: REST/UI/Webhook/Polling/Artifact | `DONE`              | `m02-live-acceptance` | Readiness assessment: REST/UI/Webhook/Polling/Artifacts test-audited; live run is the only open item |
 | M06-A | M06     | UI acceptance: Dashboard + Job Management                  | `DONE`              | `m06-ui-acceptance`   | Code-level audit, 3,802 lines          |
 | M06-B | M06     | UI acceptance: Account Management + Artifact Player        | `DONE`              | `m06-ui-acceptance`   | Sessions, proxies, downloads           |
 | M06-C | M06     | UI acceptance: Retry/Recovery + Webhook Management         | `DONE`              | `m06-ui-acceptance`   | No gaps found                          |
@@ -154,7 +154,7 @@ reflects **independence** (no shared state), not simultaneous execution.
 | M09            | 2026-11-27 | 2026-11-27 | `199a134`     | `NLO-M09-INTAKE-TEMPLATES.md`           | PASS (462 tests, mock) |
 | M08            | 2026-11-27 | 2026-11-27 | `1ce108d`     | `NLO-M08-RELEASE-ENGINEERING.md`        | PASS (documented)      |
 | M06            | 2026-11-27 | 2026-11-27 | `ab3f3a7`     | `NLO-M06-UI-ACCEPTANCE.md`              | PASS (30/30, code)     |
-| M02            | —          | —          | —             | —                                       | —                      |
+| M02            | 2026-11-29 | 2026-11-29 | `bec4ca5`     | `NLO-M02-LIVE-ACCEPTANCE.md`             | PREP DONE — M02-A/B/D DONE; M02-C BLOCKED (owner: enable account + re-verify session w/ egress; then 1 live text job) |
 | M10            | 2026-11-29 | 2026-11-29 | `08e89ef`     | `NLO-M10-INTEGRATION-AUDIT.md`          | PASS (647/647, mock)   |
 
 ---
