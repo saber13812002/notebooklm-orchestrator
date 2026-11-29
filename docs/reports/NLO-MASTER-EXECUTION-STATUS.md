@@ -3,7 +3,7 @@
 **Contract:** 2026-11-26 owner directive — "NLO — CONTINUOUS AUTONOMOUS PARALLEL EXECUTION"
 **Baseline:** `main @ 08c1848` (M00 accepted)
 **Production:** `172.30.0.133` (AI-TOOLS) — **ACTIVE** on `278273a` (forward deploy pending, approval-gated)
-**Last updated:** 2026-11-29 20:05 UTC
+**Last updated:** 2026-11-29 20:30 UTC
 
 ---
 
@@ -20,8 +20,8 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 | M01-C | M01     | Verify worker ping/validate locally                    | `DONE`              | `m01-live-env`         | Re-verified 11-29: ping -> ok:true, v0.8.5, playwright:true                           |
 | M01-D | M01     | Check Google accounts (within existing permission)     | `DONE`              | `m01-live-env`         | Re-verified 11-29: 3 accounts, all enabled=0, sessions 14d old                         |
 | M01-E | M01     | Diagnose + fix `no_account` cause                      | `BLOCKED`           | `m01-live-env`         | Code trace complete; root cause environmental (enabled=0 + TTL); fix needs owner       |
-| M03-A | M03     | External REST client acceptance (cURL/Python/Node)     | `DONE`              | `m03-rest-acceptance`  | 23/23 PASS (mock-verified)           |
-| M03-B | M03     | Fix any contract drift found                           | `DONE`              | `m03-rest-acceptance`  | No drift found; acceptance only      |
+| M03-A | M03     | External REST client acceptance (cURL/Python/Node)     | `DONE`              | `m03-rest-acceptance`  | v2: 19/19 in-process vitest (15 flows); v1: 23/23 cURL — both mock-verified |
+| M03-B | M03     | Fix any contract drift found                           | `DONE`              | `m03-rest-acceptance`  | D-M03-1 (templates gap, planned P4-2); D-M03-2 (doc omission); zero server defects |
 | M04-A | M04     | Webhook delivery acceptance (HMAC, retry, dead-letter) | `DONE`              | `m04-webhook-polling`  | 30/30 PASS (mock-verified)           |
 | M04-B | M04     | Manual polling acceptance                              | `DONE`              | `m04-webhook-polling`  | Client poll patterns verified        |
 | M04-C | M04     | Hourly auto-retry acceptance                           | `DONE`              | `m04-webhook-polling`  | NLO_AUTO_RETRY=1, 5000ms             |
@@ -147,7 +147,7 @@ reflects **independence** (no shared state), not simultaneous execution.
 | M00-Correction | 2026-11-26 | 2026-11-26 | (this commit) | §14 addendum in M00 report              | Production re-verified |
 | M01             | 2026-11-26 | 2026-11-26 | `23b1324`     | `NLO-M01-LIVE-ENVIRONMENT-ASSESSMENT.md` | PASS (worker verified; account enablement BLOCKED on owner)       |
 | M01 (re-verify) | 2026-11-29 | 2026-11-29 | (this commit) | `NLO-M01-LIVE-ENV.md`                    | PASS (state unchanged; `no_account` root cause = environmental: enabled=0 + 14d sessions) |
-| M03            | —          | —          | —             | —                                       | —                      |
+| M03            | 2026-11-26 | 2026-11-26 | `4211560`     | `NLO-M03-REST-ACCEPTANCE.md`             | PASS (v1 23/23 cURL + v2 19/19 in-process, mock-verified) |
 | M04            | 2026-11-26 | 2026-11-26 | `473db97`     | `NLO-M04-WEBHOOK-POLLING-ACCEPTANCE.md` | PASS (30/30, mock)     |
 | M05            | 2026-11-26 | 2026-11-26 | `63a156d`     | `NLO-M05-DURABLE-RECOVERY.md`           | PASS (17/17, mock)     |
 | M07            | 2026-11-26 | 2026-11-26 | `78a85ad`     | `NLO-M07-MCP-IMPLEMENTATION.md`         | PASS (65/65, mock)     |
