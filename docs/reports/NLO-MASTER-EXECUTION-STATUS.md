@@ -3,7 +3,7 @@
 **Contract:** 2026-11-26 owner directive — "NLO — CONTINUOUS AUTONOMOUS PARALLEL EXECUTION"
 **Baseline:** `main @ 08c1848` (M00 accepted)
 **Production:** `172.30.0.133` (AI-TOOLS) — **ACTIVE** on `278273a` (forward deploy pending, approval-gated)
-**Last updated:** 2026-11-26 14:47 UTC
+**Last updated:** 2026-11-29 16:30 UTC
 
 ---
 
@@ -20,8 +20,8 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 | M01-C | M01     | Verify worker ping/validate locally                    | `TODO`              | `m01-live-env`         | After venv repair                    |
 | M01-D | M01     | Check Google accounts (within existing permission)     | `TODO`              | `m01-live-env`         | 3 stored sessions; verify only       |
 | M01-E | M01     | Diagnose + fix `no_account` cause                      | `TODO`              | `m01-live-env`         | Prerequisite for live provider       |
-| M03-A | M03     | External REST client acceptance (cURL/Python/Node)     | `TODO`              | `m03-rest-acceptance`  | Create→poll→download→webhook         |
-| M03-B | M03     | Fix any contract drift found                           | `TODO`              | `m03-rest-acceptance`  | Acceptance, not rewrite              |
+| M03-A | M03     | External REST client acceptance (cURL/Python/Node)     | `DONE`              | `m03-rest-acceptance`  | 23/23 PASS (mock-verified)           |
+| M03-B | M03     | Fix any contract drift found                           | `DONE`              | `m03-rest-acceptance`  | No drift found; acceptance only      |
 | M04-A | M04     | Webhook delivery acceptance (HMAC, retry, dead-letter) | `DONE`              | `m04-webhook-polling`  | 30/30 PASS (mock-verified)           |
 | M04-B | M04     | Manual polling acceptance                              | `DONE`              | `m04-webhook-polling`  | Client poll patterns verified        |
 | M04-C | M04     | Hourly auto-retry acceptance                           | `DONE`              | `m04-webhook-polling`  | NLO_AUTO_RETRY=1, 5000ms             |
@@ -47,12 +47,12 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 | M09-F | M09     | Tests + OpenAPI for intake/templates                   | `DONE`              | `m09-intake-templates` | 50+ new tests, OpenAPI documented    |
 | M09-G | M09     | LLM metadata enrichment (best-effort)                  | `DONE`              | `m09-intake-templates` | NLO_LLM_ENRICHMENT gate, 9/9 tests   |
 | M08-A | M08     | GitLab remote + one-way mirror                         | `WAITING_FOR_OWNER` | `m08-release-eng`      | Needs GitLab URL/creds               |
-| M08-B | M08     | GitLab CI parity + secret-scan gate                    | `TODO`              | `m08-release-eng`      | After mirror                         |
-| M08-C | M08     | README refresh (install, env, tests, deploy, API)      | `TODO`              | `m08-release-eng`      | Developer entry point                |
-| M08-D | M08     | OpenAPI validation in CI                               | `TODO`              | `m08-release-eng`      | Build gate                           |
+| M08-B | M08     | GitLab CI parity + secret-scan gate                    | `DONE`              | `m08-release-eng`      | OpenAPI validation in both CIs       |
+| M08-C | M08     | README refresh (install, env, tests, deploy, API)      | `DONE`              | `m08-release-eng`      | M07/M08/M09 docs + capability table  |
+| M08-D | M08     | OpenAPI validation in CI                               | `DONE`              | `m08-release-eng`      | 50 paths, structural validator       |
 | M08-E | M08     | Customer docs: Wiki.js publication                     | `WAITING_FOR_OWNER` | `m08-release-eng`      | Needs Wiki.js API creds              |
-| M08-F | M08     | Backup/Restore runbook                                 | `TODO`              | `m08-release-eng`      | DB + data/ + .env                    |
-| M08-G | M08     | Release engineering (tagging, Docker build verify)     | `TODO`              | `m08-release-eng`      | Convention + daemon test             |
+| M08-F | M08     | Backup/Restore runbook                                 | `DONE`              | `m08-release-eng`      | 8 paths, 5 restore procedures, DR    |
+| M08-G | M08     | Release engineering (tagging, Docker build verify)     | `DONE`              | `m08-release-eng`      | `scripts/release.sh` + docs          |
 | M08-H | M08     | Production forward deploy (`278273a` → `08c1848`)      | `WAITING_FOR_OWNER` | `m08-release-eng`      | Explicit approval needed             |
 
 ### Wave 2 (after Wave 1 deps)
@@ -63,21 +63,21 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 | M02-B | M02     | Prepare full Live Acceptance scenario                      | `TODO`              | `m02-live-acceptance` | Upload→SUCCEEDED→MP3→provenance "real" |
 | M02-C | M02     | Execute ≤1 real job (if permission exists)                 | `WAITING_FOR_OWNER` | `m02-live-acceptance` | Explicit permission for real job       |
 | M02-D | M02     | Continue real acceptance: REST/UI/Webhook/Polling/Artifact | `TODO`              | `m02-live-acceptance` | After successful podcast               |
-| M06-A | M06     | UI acceptance: Dashboard + Job Management                  | `TODO`              | `m06-ui-acceptance`   | Real instance walkthrough              |
-| M06-B | M06     | UI acceptance: Account Management + Artifact Player        | `TODO`              | `m06-ui-acceptance`   | Sessions, proxies, downloads           |
-| M06-C | M06     | UI acceptance: Retry/Recovery + Webhook Management         | `TODO`              | `m06-ui-acceptance`   | Existing UI, no redesign               |
-| M06-D | M06     | RTL + Responsive testing                                   | `TODO`              | `m06-ui-acceptance`   | Persian layout, mobile widths          |
-| M06-E | M06     | Fix real gaps found                                        | `TODO`              | `m06-ui-acceptance`   | Only proven deficiencies               |
+| M06-A | M06     | UI acceptance: Dashboard + Job Management                  | `DONE`              | `m06-ui-acceptance`   | Code-level audit, 3,802 lines          |
+| M06-B | M06     | UI acceptance: Account Management + Artifact Player        | `DONE`              | `m06-ui-acceptance`   | Sessions, proxies, downloads           |
+| M06-C | M06     | UI acceptance: Retry/Recovery + Webhook Management         | `DONE`              | `m06-ui-acceptance`   | No gaps found                          |
+| M06-D | M06     | RTL + Responsive testing                                   | `DONE`              | `m06-ui-acceptance`   | RTL + logical CSS verified             |
+| M06-E | M06     | Fix real gaps found                                        | `DONE`              | `m06-ui-acceptance`   | No gaps — no fixes needed              |
 
 ### Final
 
 | ID    | Mission | Task                                                | Status              | Branch/Worktree   | Notes                       |
 | ----- | ------- | --------------------------------------------------- | ------------------- | ----------------- | --------------------------- |
-| M10-A | M10     | File/commit conflict check across all branches      | `TODO`              | `m10-integration` | Integration branch          |
-| M10-B | M10     | Merge compatible changes + re-run all tests         | `TODO`              | `m10-integration` | Build/Typecheck/Lint/Format |
-| M10-C | M10     | 4-path acceptance (UI, REST, MCP, External E2E)     | `TODO`              | `m10-integration` | Mock + Live separately      |
-| M10-D | M10     | Independent audit report                            | `TODO`              | `m10-integration` | Final verdict               |
-| M10-E | M10     | Merge to main + Push + Stage/Production publication | `WAITING_FOR_OWNER` | `m10-integration` | Owner permission required   |
+| M10-A | M10     | File/commit conflict check across all branches      | `DONE`              | `m10-integration` | 2-file overlap (docs only)    |
+| M10-B | M10     | Merge compatible changes + re-run all tests         | `DONE`              | `m10-integration` | 647/647 tests, all checks pass |
+| M10-C | M10     | 4-path acceptance (UI, REST, MCP, External E2E)     | `DONE`              | `m10-integration` | All 4 paths MOCK-verified     |
+| M10-D | M10     | Independent audit report                            | `DONE`              | `m10-integration` | NLO-M10-INTEGRATION-AUDIT.md  |
+| M10-E | M10     | Merge to main + Push + Stage/Production publication | `WAITING_FOR_OWNER` | `m10-integration` | Owner permission required     |
 
 ---
 
@@ -148,13 +148,13 @@ reflects **independence** (no shared state), not simultaneous execution.
 | M01            | —          | —          | —             | —                                       | —                      |
 | M03            | —          | —          | —             | —                                       | —                      |
 | M04            | 2026-11-26 | 2026-11-26 | `473db97`     | `NLO-M04-WEBHOOK-POLLING-ACCEPTANCE.md` | PASS (30/30, mock)     |
-| M05            | 2026-11-26 | 2026-11-26 | (this commit) | `NLO-M05-DURABLE-RECOVERY.md`           | PASS (17/17, mock)     |
+| M05            | 2026-11-26 | 2026-11-26 | `63a156d`     | `NLO-M05-DURABLE-RECOVERY.md`           | PASS (17/17, mock)     |
 | M07            | 2026-11-26 | 2026-11-26 | `78a85ad`     | `NLO-M07-MCP-IMPLEMENTATION.md`         | PASS (65/65, mock)     |
-| M09            | 2026-11-27 | 2026-11-27 | (this commit) | `NLO-M09-INTAKE-TEMPLATES.md`           | PASS (462 tests, mock) |
-| M08            | —          | —          | —             | —                                       | —                      |
-| M06            | —          | —          | —             | —                                       | —                      |
+| M09            | 2026-11-27 | 2026-11-27 | `199a134`     | `NLO-M09-INTAKE-TEMPLATES.md`           | PASS (462 tests, mock) |
+| M08            | 2026-11-27 | 2026-11-27 | `1ce108d`     | `NLO-M08-RELEASE-ENGINEERING.md`        | PASS (documented)      |
+| M06            | 2026-11-27 | 2026-11-27 | `ab3f3a7`     | `NLO-M06-UI-ACCEPTANCE.md`              | PASS (30/30, code)     |
 | M02            | —          | —          | —             | —                                       | —                      |
-| M10            | —          | —          | —             | —                                       | —                      |
+| M10            | 2026-11-29 | 2026-11-29 | `08e89ef`     | `NLO-M10-INTEGRATION-AUDIT.md`          | PASS (647/647, mock)   |
 
 ---
 

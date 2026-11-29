@@ -8,6 +8,30 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-29] — Mission M10: Integration & Audit — **COMPLETED (MOCK-VERIFIED)**
+
+### Added
+
+- **[`docs/reports/NLO-M10-INTEGRATION-AUDIT.md`](docs/reports/NLO-M10-INTEGRATION-AUDIT.md)** — Full M10 integration audit report: conflict matrix, merge log, 4-path acceptance (MOCK vs LIVE), findings register, verdict.
+
+### Changed
+
+- **`docs/reports/NLO-MASTER-EXECUTION-STATUS.md`** — M10-A through M10-D → `DONE`, M10-E → `WAITING_FOR_OWNER`. M03, M06, M08 statuses updated to reflect completed work. Mission log updated with all 6 mission commits.
+- **Formatting drift fix** — 16 files reformatted via Prettier (pre-existing drift from mission branches).
+
+### Verified (mock level — Live NOT verified)
+
+- **M10-A (Conflict Check):** M04→M05→M07→M09 form a linear chain; M08/M06 independent. Only 2 files overlapped across all 6 branches (CHANGELOG.md, master board). Zero source code conflicts.
+- **M10-B (Merge + Verification):** 4 fast-forward merges (M04/M05/M07/M09), 2 merge commits with conflicts (M08/M06 — docs only, resolved by union/HEAD-side). Full verification: typecheck ✅, lint ✅, build ✅, format ✅, **tests 647/647** (shared 153, server 464, web 30 — 54 files, 0 failures).
+- **M10-C (4-Path Acceptance):** UI (30/30, code-level), REST (464/464 server, 30/30 M04 webhook), MCP (65/65, 13 tools), External E2E (included in server suite). All MOCK-verified. LIVE BLOCKED (M01 prerequisites + owner permissions).
+- **M10-D (Audit Report):** 6 findings (all INFO/LOW severity), 5 open WAITING_FOR_OWNER blockers, 6 environment prerequisites for live verification.
+
+### Notes
+
+- No production changes; no push to any remote; no live job execution.
+- Branch `m10-integration` ready for owner review and merge to `main` (M10-E).
+- 16 pre-existing formatting drift files fixed (Prettier) — committed separately.
+
 ## [2026-11-27] — Mission M08: Release Engineering — process docs, CI gates, backup runbook, release tooling — **COMPLETED (DOCUMENTED)**
 
 ### Added
