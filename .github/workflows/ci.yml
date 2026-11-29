@@ -55,6 +55,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: OpenAPI validation
+        run: npx tsx apps/server/scripts/openapi-validate.ts
+
   conformance:
     name: provider conformance (C1–C6, mock level)
     runs-on: ubuntu-latest

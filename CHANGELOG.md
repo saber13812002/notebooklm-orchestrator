@@ -8,6 +8,40 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-27] — Mission M08: Release Engineering — process docs, CI gates, backup runbook, release tooling — **COMPLETED (DOCUMENTED)**
+
+### Added
+
+- **`docs/deployment/RELEASE_PROCESS.md`** — release conventions: tag format `v<MAJOR>.<MINOR>.<PATCH>[-<PRERELEASE>]`, tagging rules (only on main, annotated, never delete), release types (Stable/RC/Beta/Alpha), 7-step workflow, rollback procedures (immediate/DB/Docker), CI gates table, env vars, release notes format.
+- **`docs/operations/BACKUP_RESTORE_RUNBOOK.md`** — backup table (8 paths, frequency/retention), automated backup (deploy.sh), manual backup script (`scripts/backup.sh`), cron schedule, off-host rsync, 5 restore procedures (DB/archives/vault/full-DR/Docker), verification checklist, quarterly testing.
+- **`apps/server/scripts/openapi-validate.ts`** — structural OpenAPI 3.0 validator (no external deps): root, path keys, responses, content/schema, $ref resolution, servers. Result: PASS (50 paths, OpenAPI 3.0.3).
+- **`scripts/release.sh`** — release engineering CLI: `tag <version>` (annotated tag with validation), `docker` (build + smoke-test: health/ready/OpenAPI), `verify <version>` (tag + docker).
+- **OpenAPI validation in CI** — `npx tsx apps/server/scripts/openapi-validate.ts` added to both `.github/workflows/ci.yml` (quality job) and `.gitlab-ci.yml` (quality job).
+- **GitLab mirror DRY-RUN** — `docs/operations/gitlab-sync.md` §7: CI parity verified, no secrets in CI config, Docker stage gated, execution blocked on owner token.
+
+### Changed
+
+- **`README.md`** — added docs links (RELEASE_PROCESS, BACKUP_RESTORE_RUNBOOK, gitlab-sync, MCP architecture, Content Intake), updated CI description (OpenAPI validation, Docker smoke), added MCP Server + Content Intake v2 + Release Engineering to capability table, added MCP endpoint + Templates routes to API table, added deployment section for release/backup docs.
+- **`.github/workflows/ci.yml`** — added OpenAPI validation step after Build.
+- **`.gitlab-ci.yml`** — added OpenAPI validation step to quality job.
+
+### Verified
+
+- `npm run typecheck` — PASS (all workspaces)
+- `npm run lint` — PASS
+- `npm run build` — PASS
+- `npm test` — PASS (all workspaces)
+- `npx tsx apps/server/scripts/openapi-validate.ts` — PASS (50 paths, OpenAPI 3.0.3)
+- CI parity: GitHub + GitLab both include OpenAPI validation gate
+
+### Notes
+
+- GitLab mirror **NOT executed** (blocked on owner token; DRY-RUN only).
+- Docker build **NOT executed** in this session (requires Docker daemon; documented in `scripts/release.sh docker`).
+- Wiki.js publication **NOT done** (blocked on API credentials).
+- Production deploy **NOT done** (requires explicit owner approval).
+- Report: [`docs/reports/NLO-M08-RELEASE-ENGINEERING.md`](docs/reports/NLO-M08-RELEASE-ENGINEERING.md)
+
 ## [2026-11-27] — Mission M09: Content Intake v2 — Template Engine, PDF+MD Extraction, LLM Enrichment — **COMPLETED (MOCK-VERIFIED)**
 
 ### Added
@@ -124,6 +158,40 @@ only with a recorded live run; otherwise "planned".
 - 30/30 acceptance checks passed: CRUD, HMAC, 5xx-retry→success, 4xx-dead-letter, polling, artifact checksum, requeue, delivery log, job events.
 - Backoff pattern confirmed: 2s → 4s → 8s (exponential, base 2000ms).
 - Regression suite green: `npm run typecheck` (all workspaces), `npm run lint`, `npm test` (shared 128 + server 357 + web 30 = 515 tests), `npm run build`.
+=======
+## [2026-11-27] — Mission M08: Release Engineering — process docs, CI gates, backup runbook, release tooling — **COMPLETED (DOCUMENTED)**
+
+### Added
+
+- **`docs/deployment/RELEASE_PROCESS.md`** — release conventions: tag format `v<MAJOR>.<MINOR>.<PATCH>[-<PRERELEASE>]`, tagging rules (only on main, annotated, never delete), release types (Stable/RC/Beta/Alpha), 7-step workflow, rollback procedures (immediate/DB/Docker), CI gates table, env vars, release notes format.
+- **`docs/operations/BACKUP_RESTORE_RUNBOOK.md`** — backup table (8 paths, frequency/retention), automated backup (deploy.sh), manual backup script (`scripts/backup.sh`), cron schedule, off-host rsync, 5 restore procedures (DB/archives/vault/full-DR/Docker), verification checklist, quarterly testing.
+- **`apps/server/scripts/openapi-validate.ts`** — structural OpenAPI 3.0 validator (no external deps): root, path keys, responses, content/schema, $ref resolution, servers. Result: PASS (50 paths, OpenAPI 3.0.3).
+- **`scripts/release.sh`** — release engineering CLI: `tag <version>` (annotated tag with validation), `docker` (build + smoke-test: health/ready/OpenAPI), `verify <version>` (tag + docker).
+- **OpenAPI validation in CI** — `npx tsx apps/server/scripts/openapi-validate.ts` added to both `.github/workflows/ci.yml` (quality job) and `.gitlab-ci.yml` (quality job).
+- **GitLab mirror DRY-RUN** — `docs/operations/gitlab-sync.md` §7: CI parity verified, no secrets in CI config, Docker stage gated, execution blocked on owner token.
+
+### Changed
+
+- **`README.md`** — added docs links (RELEASE_PROCESS, BACKUP_RESTORE_RUNBOOK, gitlab-sync, MCP architecture, Content Intake), updated CI description (OpenAPI validation, Docker smoke), added MCP Server + Content Intake v2 + Release Engineering to capability table, added MCP endpoint + Templates routes to API table, added deployment section for release/backup docs.
+- **`.github/workflows/ci.yml`** — added OpenAPI validation step after Build.
+- **`.gitlab-ci.yml`** — added OpenAPI validation step to quality job.
+
+### Verified
+
+- `npm run typecheck` — PASS (all workspaces)
+- `npm run lint` — PASS
+- `npm run build` — PASS
+- `npm test` — PASS (all workspaces)
+- `npx tsx apps/server/scripts/openapi-validate.ts` — PASS (50 paths, OpenAPI 3.0.3)
+- CI parity: GitHub + GitLab both include OpenAPI validation gate
+
+### Notes
+
+- GitLab mirror **NOT executed** (blocked on owner token; DRY-RUN only).
+- Docker build **NOT executed** in this session (requires Docker daemon; documented in `scripts/release.sh docker`).
+- Wiki.js publication **NOT done** (blocked on API credentials).
+- Production deploy **NOT done** (requires explicit owner approval).
+- Report: [`docs/reports/NLO-M08-RELEASE-ENGINEERING.md`](docs/reports/NLO-M08-RELEASE-ENGINEERING.md)
 
 ## [2026-11-26] — Mission M00 CORRECTION: Production re-verification + continuous execution contract
 

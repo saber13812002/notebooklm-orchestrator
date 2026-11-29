@@ -45,6 +45,7 @@ quality:
     - npm run typecheck
     - npm test
     - npm run build
+    - npx tsx apps/server/scripts/openapi-validate.ts
 
 conformance:
   stage: quality
