@@ -8,6 +8,25 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-29] — Mission M02: Live Acceptance Prep (M02-A/B/C/D) — **PREP DONE, live job BLOCKED**
+
+### Added
+
+- **[`docs/reports/NLO-M02-LIVE-ACCEPTANCE.md`](docs/reports/NLO-M02-LIVE-ACCEPTANCE.md)** — live acceptance readiness + scenario + blocked-job assessment (docs-only, no product code changed).
+- Carried in `docs/reports/NLO-M01-LIVE-ENV.md` from `m01-live-env @ bf2968f` (M01 unmerged to `main`; needed as M02's evidence base).
+
+### Verified (re-run at 2026-11-29 20:34 UTC, read-only)
+
+- **M02-A readiness (7 items, 3/7 READY):** Python venv READY (3.13.15, notebooklm-py 0.8.5 — M01 re-confirmed); worker READY (ping `ok:true`); proxy nodes READY (2 enabled VLESS nodes in `data/nlo.sqlite`); FFmpeg NOT READY (absent — MP3-only impact, WAV canonical); accounts NOT READY (all 3 `enabled=0`); sessions NOT READY (newest 14 days old vs 10-min TTL in `isUsable()`); egress UNKNOWN (nodes configured, reachability untestable without an enabled account).
+- **M02-B scenario:** text `POST /api/notebooks/from-text` → poll `GET /api/jobs/:id` → SUCCEEDED → `GET /api/jobs/:id/result` with `provenance: "real"` (python-worker always reports `simulated: false`, `python-worker-provider.ts:549` → `job-runner.ts:396`), non-empty coherent answer, real notebook/source IDs. 7-point checklist + 1–5 min expected duration + 1 real account-use cost.
+- **M02-C gate: BLOCKED.** Prerequisites: account enabled ❌ (all 0), session in TTL ❌ (14d), egress ❓, permission ✅ (owner grant ≤1 job). No job executed — the single authorized attempt was NOT consumed. Exact unblock: `UPDATE accounts SET enabled=1 WHERE id='acc_f95b0872c0d344cc'` + session re-verification via working Google egress (within the 10-min TTL window), then run the scenario with the real python-worker provider.
+- **M02-D readiness assessment:** REST (M03 23/23+19/19), UI (M06 30/30 audit), webhook (M04 30/30), polling (M03/M04), artifacts (M04-D), provenance wiring — all test-audited on sibling branches; the live run is the only unverified item.
+- `npm run typecheck` ✓, `npm run lint` ✓, `npm run format:check` ✓ (branch files clean; 1 pre-existing warning on `main`), `npm test`: shared 128/128, server 357/357 (B-M00-1 flake did not reproduce), web 30/30.
+
+### Notes
+
+- Honesty rule honored: live run is **NOT verified** — reported as BLOCKED with owner unblock steps, not faked. No production changes, no merge, no push (branch `m02-live-acceptance`).
+
 ## [2026-11-26] — Mission M00 CORRECTION: Production re-verification + continuous execution contract
 
 ### Fixed
