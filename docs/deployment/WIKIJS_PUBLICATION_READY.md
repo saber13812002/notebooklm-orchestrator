@@ -13,22 +13,22 @@ URL and API token. No publication has been performed.
 
 ## 1. Current state
 
-| Item                              | Status                                                              |
-| --------------------------------- | ------------------------------------------------------------------- |
-| Wiki source files                 | **Present** — 15 files in `docs/wiki/` (01–14 + README.md)          |
-| Wiki.js instance                  | `docs.ai.ismc.ir` (Wiki.js 2.5.307, on `172.30.0.133`)             |
-| Wiki.js API token                 | **Not provided** — no token available locally                       |
-| Publication                       | **Not performed** — no pages published to Wiki.js yet              |
-| New integration docs (Step 4a)    | To be added to `docs/wiki/` and published in the same batch         |
+| Item                           | Status                                                      |
+| ------------------------------ | ----------------------------------------------------------- |
+| Wiki source files              | **Present** — 15 files in `docs/wiki/` (01–14 + README.md)  |
+| Wiki.js instance               | `docs.ai.ismc.ir` (Wiki.js 2.5.307, on `172.30.0.133`)      |
+| Wiki.js API token              | **Not provided** — no token available locally               |
+| Publication                    | **Not performed** — no pages published to Wiki.js yet       |
+| New integration docs (Step 4a) | To be added to `docs/wiki/` and published in the same batch |
 
 ---
 
 ## 2. What's needed from the owner
 
-| Item             | Detail                                                                 |
-| ---------------- | ----------------------------------------------------------------------- |
-| Wiki.js URL      | Base URL, e.g. `https://docs.ai.ismc.ir` (confirm with owner)           |
-| Wiki.js API token | An API token with page-create/edit permissions (Admin → API Tokens)  |
+| Item              | Detail                                                              |
+| ----------------- | ------------------------------------------------------------------- |
+| Wiki.js URL       | Base URL, e.g. `https://docs.ai.ismc.ir` (confirm with owner)       |
+| Wiki.js API token | An API token with page-create/edit permissions (Admin → API Tokens) |
 
 The token is used only for the publish operation. It is passed as a
 `Bearer` token in the `Authorization` header — **never committed, never
@@ -142,22 +142,22 @@ npx tsx scripts/publish-wiki.mjs
 
 ## 4. Page map
 
-| File                              | Wiki.js slug                    | Title                       |
-| --------------------------------- | ------------------------------- | --------------------------- |
-| `01-service-introduction.md`      | `01-service-introduction`       | Service Introduction         |
-| `02-quick-start.md`               | `02-quick-start`                | Quick Start                  |
-| `03-jobs-create-manage.md`        | `03-jobs-create-manage`         | Jobs: Create & Manage        |
-| `04-files-sources.md`             | `04-files-sources`              | Files & Sources              |
-| `05-prompts-language.md`          | `05-prompts-language`           | Prompts & Language           |
-| `06-processing-status.md`         | `06-processing-status`          | Processing & Status          |
-| `07-outputs-download.md`          | `07-outputs-download`           | Outputs & Download           |
-| `08-api-authentication.md`        | `08-api-authentication`         | API Authentication           |
-| `09-api-guide.md`                 | `09-api-guide`                  | API Guide                    |
-| `10-webhook-integration.md`       | `10-webhook-integration`        | Webhook Integration          |
-| `11-common-errors.md`             | `11-common-errors`              | Common Errors                |
-| `12-limits-capabilities.md`       | `12-limits-capabilities`        | Limits & Capabilities        |
-| `13-developer-guide.md`           | `13-developer-guide`            | Developer Guide              |
-| `14-deployment-operations.md`     | `14-deployment-operations`      | Deployment & Operations      |
+| File                          | Wiki.js slug               | Title                   |
+| ----------------------------- | -------------------------- | ----------------------- |
+| `01-service-introduction.md`  | `01-service-introduction`  | Service Introduction    |
+| `02-quick-start.md`           | `02-quick-start`           | Quick Start             |
+| `03-jobs-create-manage.md`    | `03-jobs-create-manage`    | Jobs: Create & Manage   |
+| `04-files-sources.md`         | `04-files-sources`         | Files & Sources         |
+| `05-prompts-language.md`      | `05-prompts-language`      | Prompts & Language      |
+| `06-processing-status.md`     | `06-processing-status`     | Processing & Status     |
+| `07-outputs-download.md`      | `07-outputs-download`      | Outputs & Download      |
+| `08-api-authentication.md`    | `08-api-authentication`    | API Authentication      |
+| `09-api-guide.md`             | `09-api-guide`             | API Guide               |
+| `10-webhook-integration.md`   | `10-webhook-integration`   | Webhook Integration     |
+| `11-common-errors.md`         | `11-common-errors`         | Common Errors           |
+| `12-limits-capabilities.md`   | `12-limits-capabilities`   | Limits & Capabilities   |
+| `13-developer-guide.md`       | `13-developer-guide`       | Developer Guide         |
+| `14-deployment-operations.md` | `14-deployment-operations` | Deployment & Operations |
 
 > **New integration docs (Step 4a):** When the RAG/Bale/Telegram
 > integration docs are written, add them to `docs/wiki/` (e.g.
@@ -167,9 +167,9 @@ npx tsx scripts/publish-wiki.mjs
 
 ## 5. What's blocked
 
-| Item              | Blocker                              |
-| ----------------- | ------------------------------------ |
-| Publication       | Owner Wiki.js URL + API token        |
+| Item                 | Blocker                          |
+| -------------------- | -------------------------------- |
+| Publication          | Owner Wiki.js URL + API token    |
 | New integration docs | Authoring (Step 4a) then publish |
 
 **No code changes are needed** — the 15 source files are already in

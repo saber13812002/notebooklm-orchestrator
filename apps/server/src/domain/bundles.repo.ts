@@ -56,14 +56,15 @@ export class BundlesRepo {
 
   get(id: string): BundleRow | null {
     const row = this.db.raw.prepare("SELECT * FROM bundles WHERE id = ?").get(id) as
-      | Record<string, unknown>
-      | undefined;
+      Record<string, unknown> | undefined;
     return row ? this.mapBundle(row) : null;
   }
 
   setStatus(id: string, status: string, completedAt?: string | null): void {
     this.db.raw
-      .prepare("UPDATE bundles SET status = ?, completed_at = COALESCE(?, completed_at) WHERE id = ?")
+      .prepare(
+        "UPDATE bundles SET status = ?, completed_at = COALESCE(?, completed_at) WHERE id = ?",
+      )
       .run(status, completedAt ?? null, id);
   }
 
@@ -84,9 +85,8 @@ export class BundlesRepo {
   }
 
   getItem(id: string): BundleItemRow | null {
-    const row = this.db.raw
-      .prepare("SELECT * FROM bundle_items WHERE id = ?")
-      .get(id) as Record<string, unknown> | undefined;
+    const row = this.db.raw.prepare("SELECT * FROM bundle_items WHERE id = ?").get(id) as
+      Record<string, unknown> | undefined;
     return row ? this.mapItem(row) : null;
   }
 
@@ -97,9 +97,7 @@ export class BundlesRepo {
   }
 
   setItemStatus(itemId: string, status: string): void {
-    this.db.raw
-      .prepare("UPDATE bundle_items SET status = ? WHERE id = ?")
-      .run(status, itemId);
+    this.db.raw.prepare("UPDATE bundle_items SET status = ? WHERE id = ?").run(status, itemId);
   }
 
   listItems(bundleId: string): BundleItemRow[] {

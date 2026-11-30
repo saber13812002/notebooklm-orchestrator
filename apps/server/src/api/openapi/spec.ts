@@ -156,7 +156,10 @@ export function buildOpenApiDocument(ctx: AppContext): Record<string, unknown> {
       { name: "meta", description: "Health, provider capability, settings, secrets." },
       { name: "providers", description: "Provider capability registry (providers:read)." },
       { name: "tokens", description: "API token management (admin)." },
-      { name: "bundles", description: "RAG Green-Answer bundle pipelines (create, status, audio, relay)." },
+      {
+        name: "bundles",
+        description: "RAG Green-Answer bundle pipelines (create, status, audio, relay).",
+      },
       {
         name: "orchestrator",
         description: "Cross-product RAG orchestration (radio RAG + NotebookLM).",
@@ -855,7 +858,13 @@ export function buildOpenApiDocument(ctx: AppContext): Record<string, unknown> {
                       type: "array",
                       items: {
                         type: "string",
-                        enum: ["deep_dive", "audio_summary", "text_summary", "blog_post", "short_video"],
+                        enum: [
+                          "deep_dive",
+                          "audio_summary",
+                          "text_summary",
+                          "blog_post",
+                          "short_video",
+                        ],
                       },
                     },
                   },
@@ -935,11 +944,15 @@ export function buildOpenApiDocument(ctx: AppContext): Record<string, unknown> {
           responses: {
             "200": {
               description: "Full file with content-type and accept-ranges headers.",
-              content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } },
+              content: {
+                "application/octet-stream": { schema: { type: "string", format: "binary" } },
+              },
             },
             "206": {
               description: "Partial content with content-range header.",
-              content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } },
+              content: {
+                "application/octet-stream": { schema: { type: "string", format: "binary" } },
+              },
             },
             "401": errorResponse("unauthorized"),
             "403": errorResponse("forbidden"),

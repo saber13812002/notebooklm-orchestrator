@@ -65,9 +65,7 @@ function computeBundleStatus(items: { status: string }[]): string {
   const allCompleted = items.every((i) => i.status === "completed");
   if (allCompleted) return "completed";
   const anyFailed = items.some((i) => i.status === "failed");
-  const anyProcessing = items.some(
-    (i) => i.status === "processing" || i.status === "queued",
-  );
+  const anyProcessing = items.some((i) => i.status === "processing" || i.status === "queued");
   if (anyFailed && !anyProcessing) return "partial";
   if (anyProcessing) return "processing";
   return "failed";
@@ -103,11 +101,7 @@ export function registerBundleRoutes(
   };
 
   // Helper: redirect to an artifact's download URL.
-  const redirectArtifact = (
-    req: FastifyRequest,
-    reply: FastifyReply,
-    art: ArtifactRow,
-  ): void => {
+  const redirectArtifact = (req: FastifyRequest, reply: FastifyReply, art: ArtifactRow): void => {
     // Ownership check (same as sendArtifact in jobs.ts).
     if (art.tokenId !== null) {
       const tok = req.apiToken ?? null;
@@ -149,9 +143,7 @@ export function registerBundleRoutes(
 
     for (const type of items) {
       const prompt = getBundlePrompt(type, body.content, lang);
-      const itemTitle = body.title?.trim()
-        ? `${body.title.trim()} — ${type}`
-        : `${type} (${lang})`;
+      const itemTitle = body.title?.trim() ? `${body.title.trim()} — ${type}` : `${type} (${lang})`;
 
       const { job } = await createJobFromText(
         ctx,
@@ -195,21 +187,23 @@ export function registerBundleRoutes(
     const bundle = ctx.bundles.get(req.params.id);
     if (!bundle) throw new ApiError(ApiCodes.notFound, "bundle not found", 404);
 
-    const items = ctx.bundles.listItems(bundle.id).map((item: { id: string; type: string; jobId: string | null; status: string }) => {
-      const job = item.jobId ? ctx.jobs.get(item.jobId) : null;
-      const status = job ? mapJobStatusToItem(job.status) : item.status;
-      const artifacts =
-        job && job.status === "SUCCEEDED"
-          ? ctx.artifacts.listByJob(job.id).map(artifactView)
-          : undefined;
-      return {
-        itemId: item.id,
-        type: item.type,
-        jobId: item.jobId,
-        status,
-        ...(artifacts ? { artifacts } : {}),
-      };
-    });
+    const items = ctx.bundles
+      .listItems(bundle.id)
+      .map((item: { id: string; type: string; jobId: string | null; status: string }) => {
+        const job = item.jobId ? ctx.jobs.get(item.jobId) : null;
+        const status = job ? mapJobStatusToItem(job.status) : item.status;
+        const artifacts =
+          job && job.status === "SUCCEEDED"
+            ? ctx.artifacts.listByJob(job.id).map(artifactView)
+            : undefined;
+        return {
+          itemId: item.id,
+          type: item.type,
+          jobId: item.jobId,
+          status,
+          ...(artifacts ? { artifacts } : {}),
+        };
+      });
 
     const bundleStatus = computeBundleStatus(items);
 
@@ -225,39 +219,36 @@ export function registerBundleRoutes(
   // ---------------------------------------------------------------------------
   // GET /api/v1/bundles/:id/audio — 302 to deep_dive audio
   // ---------------------------------------------------------------------------
-  app.get<{ Params: { id: string } }>(
-    `${base}/bundles/:id/audio`,
-    async (req, reply) => {
-      const bundle = ctx.bundles.get(req.params.id);
-      if (!bundle) throw new ApiError(ApiCodes.notFound, "bundle not found", 404);
+  app.get<{ Params: { id: string } }>(`${base}/bundles/:id/audio`, async (req, reply) => {
+    const bundle = ctx.bundles.get(req.params.id);
+    if (!bundle) throw new ApiError(ApiCodes.notFound, "bundle not found", 404);
 
-      const item = ctx.bundles.findItemByType(bundle.id, "deep_dive");
-      if (!item || !item.jobId) {
-        // No deep_dive item: check if any item is still in flight.
-        const allItems = ctx.bundles.listItems(bundle.id);
-        const anyInFlight = allItems.some((i: { jobId: string | null }) => {
-          const j = i.jobId ? ctx.jobs.get(i.jobId) : null;
-          return j && !["SUCCEEDED", "FAILED", "CANCELLED"].includes(j.status);
-        });
-        if (anyInFlight) {
-          return reply.code(202).send({ status: "processing" });
-        }
-        throw new ApiError(ApiCodes.notFound, "no deep_dive item in this bundle", 404);
-      }
-
-      const job = ctx.jobs.get(item.jobId);
-      if (!job || job.status !== "SUCCEEDED") {
+    const item = ctx.bundles.findItemByType(bundle.id, "deep_dive");
+    if (!item || !item.jobId) {
+      // No deep_dive item: check if any item is still in flight.
+      const allItems = ctx.bundles.listItems(bundle.id);
+      const anyInFlight = allItems.some((i: { jobId: string | null }) => {
+        const j = i.jobId ? ctx.jobs.get(i.jobId) : null;
+        return j && !["SUCCEEDED", "FAILED", "CANCELLED"].includes(j.status);
+      });
+      if (anyInFlight) {
         return reply.code(202).send({ status: "processing" });
       }
+      throw new ApiError(ApiCodes.notFound, "no deep_dive item in this bundle", 404);
+    }
 
-      const art = findAudioArtifact(job.id);
-      if (!art) {
-        throw new ApiError(ApiCodes.notFound, "no audio artifact found for deep_dive job", 404);
-      }
+    const job = ctx.jobs.get(item.jobId);
+    if (!job || job.status !== "SUCCEEDED") {
+      return reply.code(202).send({ status: "processing" });
+    }
 
-      redirectArtifact(req, reply, art);
-    },
-  );
+    const art = findAudioArtifact(job.id);
+    if (!art) {
+      throw new ApiError(ApiCodes.notFound, "no audio artifact found for deep_dive job", 404);
+    }
+
+    redirectArtifact(req, reply, art);
+  });
 
   // ---------------------------------------------------------------------------
   // GET /api/v1/bundles/:id/relay?type=... — 302 to an item's artifact
@@ -272,7 +263,11 @@ export function registerBundleRoutes(
       try {
         type = relayQuery.parse({ type: req.query.type }).type;
       } catch {
-        throw new ApiError(ApiCodes.validation, "type query param is required and must be a valid bundle item type", 400);
+        throw new ApiError(
+          ApiCodes.validation,
+          "type query param is required and must be a valid bundle item type",
+          400,
+        );
       }
 
       const item = ctx.bundles.findItemByType(bundle.id, type);
@@ -288,9 +283,7 @@ export function registerBundleRoutes(
       // For audio types, prefer audio artifacts; for text types, any artifact.
       const artifacts = ctx.artifacts.listByJob(job.id);
       const isAudioType = type === "deep_dive" || type === "audio_summary";
-      const art = isAudioType
-        ? findAudioArtifact(job.id)
-        : artifacts[0] ?? null;
+      const art = isAudioType ? findAudioArtifact(job.id) : (artifacts[0] ?? null);
 
       if (!art) {
         throw new ApiError(ApiCodes.notFound, `no artifact found for ${type}`, 404);
@@ -379,10 +372,7 @@ export function registerBundleRoutes(
       reply.header("content-type", contentType);
       reply.header("accept-ranges", "bytes");
       reply.header("content-length", total);
-      reply.header(
-        "content-disposition",
-        `inline; filename="${encodeURIComponent(art.filename)}"`,
-      );
+      reply.header("content-disposition", `inline; filename="${encodeURIComponent(art.filename)}"`);
       return reply.send(createReadStream(file));
     },
   );

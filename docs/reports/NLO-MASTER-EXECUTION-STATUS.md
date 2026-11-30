@@ -3,7 +3,7 @@
 **Contract:** 2026-11-26 owner directive — "NLO — CONTINUOUS AUTONOMOUS PARALLEL EXECUTION"
 **Baseline:** `main @ 08c1848` (M00 accepted)
 **Production:** `172.30.0.133` (AI-TOOLS) — **ACTIVE** on `278273a` (forward deploy pending, approval-gated)
-**Last updated:** 2026-11-29 21:00 UTC
+**Last updated:** 2026-11-30 06:22 UTC
 
 ---
 
@@ -79,6 +79,15 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 | M10-D | M10     | Independent audit report                        | `DONE` | `m10-integration` | NLO-M10-INTEGRATION-AUDIT.md                                                             |
 | M10-E | M10     | Merge to main + Push all 11 branches            | `DONE` | `m10-integration` | main @ c5168a4; 666 tests; 11 branches pushed; production publication = M08-H (separate) |
 
+### Integration Delivery (post-M10, branch `nlo-integration-delivery`)
+
+| ID    | Mission     | Task                                                  | Status | Branch/Worktree            | Notes                                                                              |
+| ----- | ----------- | ----------------------------------------------------- | ------ | -------------------------- | ---------------------------------------------------------------------------------- |
+| INT-1 | Integration | FFmpeg setup + live env re-audit + M02-C gate         | `DONE` | `nlo-integration-delivery` | FFmpeg 9.1 installed; MP3 transcode live-verified locally; accounts still disabled |
+| INT-2 | Integration | Deploy runbook + GitLab/Wiki.js readiness + contracts | `DONE` | `nlo-integration-delivery` | 4 docs created; all design-stage, not executed                                     |
+| INT-3 | Integration | Bundle API + audio streaming + default prompts        | `DONE` | `nlo-integration-delivery` | 5 routes on /api/v1; 26 new tests; 1,302 lines; mock-verified                      |
+| INT-4 | Integration | Integration docs + full verification + final report   | `DONE` | `nlo-integration-delivery` | Contract updated; 2 wiki pages; 692/692 tests; lint+format fixed; branch pushed    |
+
 ---
 
 ## 2. Dependency Map
@@ -141,22 +150,23 @@ reflects **independence** (no shared state), not simultaneous execution.
 
 ## 6. Mission Log
 
-| Mission         | Start      | End        | Commit(s)     | Report                                   | Verdict                                                                                                               |
-| --------------- | ---------- | ---------- | ------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| M00             | 2026-11-26 | 2026-11-26 | `08c1848`     | `NLO-M00-PRODUCT-GAP-ANALYSIS.md`        | PASS (accepted)                                                                                                       |
-| M00-Correction  | 2026-11-26 | 2026-11-26 | (this commit) | §14 addendum in M00 report               | Production re-verified                                                                                                |
-| M01             | 2026-11-26 | 2026-11-26 | `23b1324`     | `NLO-M01-LIVE-ENVIRONMENT-ASSESSMENT.md` | PASS (worker verified; account enablement BLOCKED on owner)                                                           |
-| M01 (re-verify) | 2026-11-29 | 2026-11-29 | (this commit) | `NLO-M01-LIVE-ENV.md`                    | PASS (state unchanged; `no_account` root cause = environmental: enabled=0 + 14d sessions)                             |
-| M03             | 2026-11-26 | 2026-11-26 | `4211560`     | `NLO-M03-REST-ACCEPTANCE.md`             | PASS (v1 23/23 cURL + v2 19/19 in-process, mock-verified)                                                             |
-| M04             | 2026-11-26 | 2026-11-26 | `473db97`     | `NLO-M04-WEBHOOK-POLLING-ACCEPTANCE.md`  | PASS (30/30, mock)                                                                                                    |
-| M05             | 2026-11-26 | 2026-11-26 | `63a156d`     | `NLO-M05-DURABLE-RECOVERY.md`            | PASS (17/17, mock)                                                                                                    |
-| M07             | 2026-11-26 | 2026-11-26 | `78a85ad`     | `NLO-M07-MCP-IMPLEMENTATION.md`          | PASS (65/65, mock)                                                                                                    |
-| M09             | 2026-11-27 | 2026-11-27 | `199a134`     | `NLO-M09-INTAKE-TEMPLATES.md`            | PASS (462 tests, mock)                                                                                                |
-| M08             | 2026-11-27 | 2026-11-27 | `1ce108d`     | `NLO-M08-RELEASE-ENGINEERING.md`         | PASS (documented)                                                                                                     |
-| M06             | 2026-11-27 | 2026-11-27 | `ab3f3a7`     | `NLO-M06-UI-ACCEPTANCE.md`               | PASS (30/30, code)                                                                                                    |
-| M02             | 2026-11-29 | 2026-11-29 | `bec4ca5`     | `NLO-M02-LIVE-ACCEPTANCE.md`             | PREP DONE — M02-A/B/D DONE; M02-C BLOCKED (owner: enable account + re-verify session w/ egress; then 1 live text job) |
-| M10             | 2026-11-29 | 2026-11-29 | `08e89ef`     | `NLO-M10-INTEGRATION-AUDIT.md`           | PASS (647/647, mock)                                                                                                  |
-| M10-E           | 2026-11-29 | 2026-11-29 | `c5168a4`     | `NLO-M10-INTEGRATION-AUDIT.md`           | DONE (main @ c5168a4; 666 tests; 11 branches pushed; production publication remains M08-H)                            |
+| Mission         | Start      | End        | Commit(s)                            | Report                                   | Verdict                                                                                                               |
+| --------------- | ---------- | ---------- | ------------------------------------ | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| M00             | 2026-11-26 | 2026-11-26 | `08c1848`                            | `NLO-M00-PRODUCT-GAP-ANALYSIS.md`        | PASS (accepted)                                                                                                       |
+| M00-Correction  | 2026-11-26 | 2026-11-26 | (this commit)                        | §14 addendum in M00 report               | Production re-verified                                                                                                |
+| M01             | 2026-11-26 | 2026-11-26 | `23b1324`                            | `NLO-M01-LIVE-ENVIRONMENT-ASSESSMENT.md` | PASS (worker verified; account enablement BLOCKED on owner)                                                           |
+| M01 (re-verify) | 2026-11-29 | 2026-11-29 | (this commit)                        | `NLO-M01-LIVE-ENV.md`                    | PASS (state unchanged; `no_account` root cause = environmental: enabled=0 + 14d sessions)                             |
+| M03             | 2026-11-26 | 2026-11-26 | `4211560`                            | `NLO-M03-REST-ACCEPTANCE.md`             | PASS (v1 23/23 cURL + v2 19/19 in-process, mock-verified)                                                             |
+| M04             | 2026-11-26 | 2026-11-26 | `473db97`                            | `NLO-M04-WEBHOOK-POLLING-ACCEPTANCE.md`  | PASS (30/30, mock)                                                                                                    |
+| M05             | 2026-11-26 | 2026-11-26 | `63a156d`                            | `NLO-M05-DURABLE-RECOVERY.md`            | PASS (17/17, mock)                                                                                                    |
+| M07             | 2026-11-26 | 2026-11-26 | `78a85ad`                            | `NLO-M07-MCP-IMPLEMENTATION.md`          | PASS (65/65, mock)                                                                                                    |
+| M09             | 2026-11-27 | 2026-11-27 | `199a134`                            | `NLO-M09-INTAKE-TEMPLATES.md`            | PASS (462 tests, mock)                                                                                                |
+| M08             | 2026-11-27 | 2026-11-27 | `1ce108d`                            | `NLO-M08-RELEASE-ENGINEERING.md`         | PASS (documented)                                                                                                     |
+| M06             | 2026-11-27 | 2026-11-27 | `ab3f3a7`                            | `NLO-M06-UI-ACCEPTANCE.md`               | PASS (30/30, code)                                                                                                    |
+| M02             | 2026-11-29 | 2026-11-29 | `bec4ca5`                            | `NLO-M02-LIVE-ACCEPTANCE.md`             | PREP DONE — M02-A/B/D DONE; M02-C BLOCKED (owner: enable account + re-verify session w/ egress; then 1 live text job) |
+| M10             | 2026-11-29 | 2026-11-29 | `08e89ef`                            | `NLO-M10-INTEGRATION-AUDIT.md`           | PASS (647/647, mock)                                                                                                  |
+| M10-E           | 2026-11-29 | 2026-11-29 | `c5168a4`                            | `NLO-M10-INTEGRATION-AUDIT.md`           | DONE (main @ c5168a4; 666 tests; 11 branches pushed; production publication remains M08-H)                            |
+| Integration     | 2026-11-30 | 2026-11-30 | `7305cd4` `28b0692` `cd0ac7a` (this) | `NLO-INTEGRATION-DELIVERY-FINAL.md`      | DONE (4 commits; 692/692 tests; mock-verified; live NOT verified; branch pushed, not merged)                          |
 
 ---
 

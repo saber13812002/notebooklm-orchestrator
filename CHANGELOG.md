@@ -8,6 +8,57 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-30] — NLO Integration Delivery (Steps 1–4)
+
+### Done
+
+- **Step 1** (`7305cd4`): FFmpeg 9.1 installed + `NLO_FFMPEG_BIN` configured;
+  MP3 transcode live-verified locally (WAV → MP3, exact `buildFfmpegArgs`
+  argv). Live environment re-audited (read-only): 3 accounts enabled=0,
+  sessions 14 d old, xray egress blocked. M02-C gate documented.
+- **Step 2** (`28b0692`): Forward-deploy runbook, GitLab mirror readiness,
+  Wiki.js publication readiness, external service integration contract
+  (RAG + Bale/Telegram) — all design-stage, not executed.
+- **Step 3** (`cd0ac7a`): Bundle API (5 routes on `/api/v1`), HTTP Range
+  audio streaming, default bundle prompts (5 item types). 1,302 lines
+  across 10 files; 26 new tests. Mock-verified.
+- **Step 4** (this commit): Integration contract updated with "Implementation
+  (Step 3)" section (I.1–I.12); two new wiki pages created
+  (`15-bundle-api.md`, `16-audio-streaming.md`); wiki TOC updated;
+  pre-existing lint violation fixed (`TokenScope` type in
+  `bundle-api.test.ts`); 14 files reformatted (prettier); full verification
+  run. Final assurance report:
+  `docs/reports/NLO-INTEGRATION-DELIVERY-FINAL.md`.
+
+### New API surface (Step 3)
+
+| Method | Path                                            | Scope           |
+| ------ | ----------------------------------------------- | --------------- |
+| POST   | `/api/v1/bundles`                               | `jobs:write`    |
+| GET    | `/api/v1/bundles/:id`                           | `jobs:read`     |
+| GET    | `/api/v1/bundles/:id/audio`                     | `jobs:read`     |
+| GET    | `/api/v1/bundles/:id/relay?type=`               | `jobs:read`     |
+| GET    | `/api/v1/jobs/:id/artifacts/:artifactId/stream` | `jobs:download` |
+
+### Verified
+
+- `npm run typecheck` ✅
+- `npm run lint` ✅ (after `TokenScope` fix in `bundle-api.test.ts`)
+- `npm run format:check` ✅ (after prettier --write on 14 files)
+- `npm run build` ✅
+- `npm test` — **692/692** (159 shared + 503 server + 30 web)
+
+### Notes
+
+- **LIVE NOT VERIFIED.** All Step 3 product code is mock-tested. No real
+  NotebookLM job was executed. FFmpeg transcode verified locally only.
+- Bot-gate metadata and `bundle.completed` webhook event from the Step 2
+  design were **not implemented** — documented as honest gaps in the final
+  report (§7).
+- Branch `nlo-integration-delivery` is 4 commits ahead of main, not merged
+  (owner-gated), pushed to origin.
+- No production deploy. No merge to main.
+
 ## [2026-11-30] — Step 2: Production Deploy Runbook + External Service Integration Contracts
 
 ### Done

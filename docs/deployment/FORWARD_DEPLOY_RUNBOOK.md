@@ -13,16 +13,16 @@ This runbook is ready to execute on the production host
 
 ## 0. At a glance
 
-| Field                  | Value                                                                  |
-| ---------------------- | ---------------------------------------------------------------------- |
-| Production host        | `172.30.0.133` (`AI-TOOLS`)                                             |
-| Service                | `nlo` (systemd), loopback port `4870`                                   |
-| Current prod commit    | `278273a`                                                               |
-| Target commit          | `bc6086b` (main, post-M10-E)                                            |
-| Deploy mechanism       | `deploy/deploy.sh` (git-based, auto-backup, verify, rollback)          |
-| DB                     | `data/nlo.sqlite` (SQLite, git-ignored)                                |
-| Rollback risk          | **LOW** — all changes additive; no destructive migrations             |
-| Test baseline          | 666/666 passing on the target branch                                   |
+| Field               | Value                                                         |
+| ------------------- | ------------------------------------------------------------- |
+| Production host     | `172.30.0.133` (`AI-TOOLS`)                                   |
+| Service             | `nlo` (systemd), loopback port `4870`                         |
+| Current prod commit | `278273a`                                                     |
+| Target commit       | `bc6086b` (main, post-M10-E)                                  |
+| Deploy mechanism    | `deploy/deploy.sh` (git-based, auto-backup, verify, rollback) |
+| DB                  | `data/nlo.sqlite` (SQLite, git-ignored)                       |
+| Rollback risk       | **LOW** — all changes additive; no destructive migrations     |
+| Test baseline       | 666/666 passing on the target branch                          |
 
 ---
 
@@ -82,17 +82,17 @@ bash deploy/deploy.sh bc6086b
 The script performs, in order (see [`deploy/deploy.sh`](../../deploy/deploy.sh)):
 
 | Step | Action                                                                                                        |
-| ---- | -------------------------------------------------------------------------------------------------------------- |
-| 1    | `git fetch origin`; resolve target; warn if not on `origin/main`                                               |
-| 2    | Refuse if tracked working tree is dirty                                                                        |
+| ---- | ------------------------------------------------------------------------------------------------------------- |
+| 1    | `git fetch origin`; resolve target; warn if not on `origin/main`                                              |
+| 2    | Refuse if tracked working tree is dirty                                                                       |
 | 3    | Prerequisite warnings: service active, `.env` present, `data/vendor/xray` present                             |
-| 4    | Back up `data/nlo.sqlite` + `.env` → `data/backups/` (0600, prune to 5)                                        |
-| 5    | `git reset --hard <target>`                                                                                    |
-| 6    | `npm ci --omit=dev` **only if** `package*.json` changed; venv sync only if `python-requirements.txt` changed   |
-| 7    | `sudo systemctl restart nlo`                                                                                   |
+| 4    | Back up `data/nlo.sqlite` + `.env` → `data/backups/` (0600, prune to 5)                                       |
+| 5    | `git reset --hard <target>`                                                                                   |
+| 6    | `npm ci --omit=dev` **only if** `package*.json` changed; venv sync only if `python-requirements.txt` changed  |
+| 7    | `sudo systemctl restart nlo`                                                                                  |
 | 8    | Verify: unit active, `/api/health`, `/api/health/ready` (`ready:true`), port 4870, journal free of new errors |
-| 9    | `apps/server` vitest suite (failures reported, not fatal)                                                      |
-| 10   | Record deployed commit to `data/deployed-commit`                                                               |
+| 9    | `apps/server` vitest suite (failures reported, not fatal)                                                     |
+| 10   | Record deployed commit to `data/deployed-commit`                                                              |
 
 ### Option B: Manual (equivalent)
 
@@ -186,17 +186,17 @@ sudo systemctl start nlo
 
 ## 5. Risk assessment
 
-| Factor                          | Assessment                                                                                              |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Commits in delta                | 21 new commits (`278273a` → `bc6086b`)                                                                     |
-| Files changed                   | ~61 files, +10,354 / −194 lines                                                                           |
-| Breaking API changes            | **None** — all changes are additive (new endpoints, new tools, new tables)                                |
-| New features in delta           | MCP server (M07, 13 tools at `/mcp`), templates T1–T4 (M09), content intake v2, release tooling (M08)    |
-| DB schema changes               | New table `content_templates` (M09, seeded idempotently at boot — no migration, no data loss)           |
-| Existing data migration         | **None** — no existing columns renamed, dropped, or re-typed                                              |
-| Rollback risk                   | **LOW** — additive changes only; rollback restores code without touching data                             |
-| Test coverage                   | 666/666 tests passing on the target branch (unit + integration + e2e-mock)                               |
-| Live verification               | **Not yet performed** — this runbook is documentation only (`ALLOW_M08_H_PROD_DEPLOY = NO`)              |
+| Factor                  | Assessment                                                                                            |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| Commits in delta        | 21 new commits (`278273a` → `bc6086b`)                                                                |
+| Files changed           | ~61 files, +10,354 / −194 lines                                                                       |
+| Breaking API changes    | **None** — all changes are additive (new endpoints, new tools, new tables)                            |
+| New features in delta   | MCP server (M07, 13 tools at `/mcp`), templates T1–T4 (M09), content intake v2, release tooling (M08) |
+| DB schema changes       | New table `content_templates` (M09, seeded idempotently at boot — no migration, no data loss)         |
+| Existing data migration | **None** — no existing columns renamed, dropped, or re-typed                                          |
+| Rollback risk           | **LOW** — additive changes only; rollback restores code without touching data                         |
+| Test coverage           | 666/666 tests passing on the target branch (unit + integration + e2e-mock)                            |
+| Live verification       | **Not yet performed** — this runbook is documentation only (`ALLOW_M08_H_PROD_DEPLOY = NO`)           |
 
 ### Known non-issues
 

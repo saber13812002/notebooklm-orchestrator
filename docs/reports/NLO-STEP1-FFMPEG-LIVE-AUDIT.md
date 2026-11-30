@@ -5,6 +5,7 @@ Branch: `nlo-integration-delivery` (from `main @ bc6086b`).
 **Baseline:** 666/666 tests passing at branch base.
 
 **Binding rules honored:**
+
 - ✅ No live job execution (`ALLOW_M02_C_LIVE_JOB = NO`)
 - ✅ No production changes (172.30.0.133)
 - ✅ No merge to main, no push
@@ -17,14 +18,14 @@ Branch: `nlo-integration-delivery` (from `main @ bc6086b`).
 
 ### 1.1 Discovery
 
-| Check | Result |
-| --- | --- |
-| `where ffmpeg` | NOT FOUND |
-| `ffmpeg -version` | `ffmpeg is not recognized as an internal or external command` |
-| `winget --version` | `winget is not recognized` (not available on this host) |
-| `where choco` | NOT FOUND (Chocolatey not installed) |
-| `C:\ffmpeg` | does not exist |
-| `NLO_FFMPEG_BIN` in `.env` | was NOT SET (transcoding disabled) |
+| Check                              | Result                                                         |
+| ---------------------------------- | -------------------------------------------------------------- |
+| `where ffmpeg`                     | NOT FOUND                                                      |
+| `ffmpeg -version`                  | `ffmpeg is not recognized as an internal or external command`  |
+| `winget --version`                 | `winget is not recognized` (not available on this host)        |
+| `where choco`                      | NOT FOUND (Chocolatey not installed)                           |
+| `C:\ffmpeg`                        | does not exist                                                 |
+| `NLO_FFMPEG_BIN` in `.env`         | was NOT SET (transcoding disabled)                             |
 | `NLO_FFMPEG_BIN` in `.env.example` | already documented (line 39–47) with the correct comment block |
 
 ### 1.2 Installation
@@ -55,14 +56,14 @@ Dest: C:\Users\s.tabatabaei\ffmpeg.zip → extracted to
 
 ### 1.3 Verification
 
-| Item | Value |
-| --- | --- |
-| FFmpeg version | `ffmpeg version 9.1-essentials_build-www.gyan.dev` (built with gcc 16.2.0, Rev6, MSYS2) |
-| Path | `C:/Users/s.tabatabaei/ffmpeg-extract/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe` |
-| `NLO_FFMPEG_BIN` in `.env` | `C:/Users/s.tabatabaei/ffmpeg-extract/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe` |
-| `NLO_FFMPEG_BIN` in `.env.example` | Already present (line 47: `# NLO_FFMPEG_BIN=`) — no change needed |
-| MP3 transcode test | ✅ PASS — generated 2 s WAV (172 KiB) → transcoded to MP3 (14,515 bytes, non-empty) |
-| Transcode command used | `ffmpeg -y -hide_banner -loglevel error -i <in.wav> -vn -acodec libmp3lame -b:a 56k -ar 44100 -ac 2 <out.mp3>` (exact same argv as `buildFfmpegArgs`) |
+| Item                               | Value                                                                                                                                                 |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FFmpeg version                     | `ffmpeg version 9.1-essentials_build-www.gyan.dev` (built with gcc 16.2.0, Rev6, MSYS2)                                                               |
+| Path                               | `C:/Users/s.tabatabaei/ffmpeg-extract/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe`                                                                     |
+| `NLO_FFMPEG_BIN` in `.env`         | `C:/Users/s.tabatabaei/ffmpeg-extract/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe`                                                                     |
+| `NLO_FFMPEG_BIN` in `.env.example` | Already present (line 47: `# NLO_FFMPEG_BIN=`) — no change needed                                                                                     |
+| MP3 transcode test                 | ✅ PASS — generated 2 s WAV (172 KiB) → transcoded to MP3 (14,515 bytes, non-empty)                                                                   |
+| Transcode command used             | `ffmpeg -y -hide_banner -loglevel error -i <in.wav> -vn -acodec libmp3lame -b:a 56k -ar 44100 -ac 2 <out.mp3>` (exact same argv as `buildFfmpegArgs`) |
 
 ### 1.4 Server code path confirmation
 
@@ -87,19 +88,19 @@ All data read from `data/nlo.sqlite` (read-only, `node:sqlite`) at
 
 ### 2.1 Python venv
 
-| Item | State | Evidence |
-| --- | --- | --- |
-| Python version | ✅ READY | `data/venv/Scripts/python.exe --version` → `Python 3.13.15` |
-| Worker script | ✅ READY | `apps/server/src/providers/python-worker/nbl_worker.py` present (M01 §2.3) |
-| `NLO_PYTHON_BIN` in `.env` | ✅ SET | `C:/Users/s.tabatabaei/Documents/saberprojects/notebooklm-orchestrator/data/venv/Scripts/python.exe` |
+| Item                       | State    | Evidence                                                                                             |
+| -------------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| Python version             | ✅ READY | `data/venv/Scripts/python.exe --version` → `Python 3.13.15`                                          |
+| Worker script              | ✅ READY | `apps/server/src/providers/python-worker/nbl_worker.py` present (M01 §2.3)                           |
+| `NLO_PYTHON_BIN` in `.env` | ✅ SET   | `C:/Users/s.tabatabaei/Documents/saberprojects/notebooklm-orchestrator/data/venv/Scripts/python.exe` |
 
 ### 2.2 Accounts
 
-| ID | Label | Email | Status | Enabled | Last Success | Last Error | Last Verified |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `acc_9ef8fd4d431c49fc` | sas | saber.tabataba@gmail.com | DEGRADED | ❌ 0 | 2026-11-15T10:07:54Z | `Connection failed calling GET_NOTEBOOK: All connection attempts failed` | 2026-11-15T10:05:52Z |
-| `acc_315776aeb5b74e33` | صابر | saber.tabatabaee@gmail.com | AUTH_REQUIRED | ❌ 0 | 2026-11-10T13:54:32Z | `session rejected by service (re-login required): Authentication expired or invalid` | 2026-11-10T13:53:05Z |
-| `acc_f95b0872c0d344cc` | صابر1404 | sabar.tabatabaei1404@gmail.com | ACTIVE | ❌ 0 | (null) | (empty) | 2026-11-15T13:17:37Z |
+| ID                     | Label    | Email                          | Status        | Enabled | Last Success         | Last Error                                                                           | Last Verified        |
+| ---------------------- | -------- | ------------------------------ | ------------- | ------- | -------------------- | ------------------------------------------------------------------------------------ | -------------------- |
+| `acc_9ef8fd4d431c49fc` | sas      | saber.tabataba@gmail.com       | DEGRADED      | ❌ 0    | 2026-11-15T10:07:54Z | `Connection failed calling GET_NOTEBOOK: All connection attempts failed`             | 2026-11-15T10:05:52Z |
+| `acc_315776aeb5b74e33` | صابر     | saber.tabatabaee@gmail.com     | AUTH_REQUIRED | ❌ 0    | 2026-11-10T13:54:32Z | `session rejected by service (re-login required): Authentication expired or invalid` | 2026-11-10T13:53:05Z |
+| `acc_f95b0872c0d344cc` | صابر1404 | sabar.tabatabaei1404@gmail.com | ACTIVE        | ❌ 0    | (null)               | (empty)                                                                              | 2026-11-15T13:17:37Z |
 
 **All 3 accounts are DISABLED (`enabled = 0`).** The default account
 (`acc_f95b0872c0d344cc`, `is_default = 1`) is the only one with
@@ -107,26 +108,26 @@ All data read from `data/nlo.sqlite` (read-only, `node:sqlite`) at
 
 ### 2.3 Sessions (auth_sessions)
 
-| ID | Account | State | Last Verified | Age (at audit) |
-| --- | --- | --- | --- | --- |
-| `sess_af33bf051ce04892` | `acc_9ef8…` | AUTHENTICATED | 2026-11-15T10:05:52Z | ~15 days |
-| `sess_8f079d7e3ebe4abc` | `acc_3157…` | AUTHENTICATED | 2026-11-10T13:53:05Z | ~20 days |
-| `sess_5e495357abcd4482` | `acc_f95b…` | AUTHENTICATED | 2026-11-15T13:17:37Z | ~15 days |
+| ID                      | Account     | State         | Last Verified        | Age (at audit) |
+| ----------------------- | ----------- | ------------- | -------------------- | -------------- |
+| `sess_af33bf051ce04892` | `acc_9ef8…` | AUTHENTICATED | 2026-11-15T10:05:52Z | ~15 days       |
+| `sess_8f079d7e3ebe4abc` | `acc_3157…` | AUTHENTICATED | 2026-11-10T13:53:05Z | ~20 days       |
+| `sess_5e495357abcd4482` | `acc_f95b…` | AUTHENTICATED | 2026-11-15T13:17:37Z | ~15 days       |
 
 **All sessions are far beyond the 10-minute TTL** enforced by
 `isUsable()` in `auth-sessions.repo.ts`. `eligibleAccountIds()` returns `∅`.
 
 ### 2.4 Egress / Proxy Nodes
 
-| Node ID | Name | Server | Port | Transport | Enabled | Priority |
-| --- | --- | --- | --- | --- | --- | --- |
-| `node_23e81d9a6ca04d10` | france1-SeyedSaber | api3.av-up.ir | 443 | ws+tls | ✅ 1 | 100 |
-| `node_1e238ac8aed440cb` | England_1 | eng1.av-up.ir | 443 | ws+tls | ✅ 1 | 100 |
+| Node ID                 | Name               | Server        | Port | Transport | Enabled | Priority |
+| ----------------------- | ------------------ | ------------- | ---- | --------- | ------- | -------- |
+| `node_23e81d9a6ca04d10` | france1-SeyedSaber | api3.av-up.ir | 443  | ws+tls    | ✅ 1    | 100      |
+| `node_1e238ac8aed440cb` | England_1          | eng1.av-up.ir | 443  | ws+tls    | ✅ 1    | 100      |
 
 **Proxy health (last checked 2026-11-15T15:45 UTC):**
 
-| Node | OK? | Error |
-| --- | --- | --- |
+| Node                    | OK?  | Error                                              |
+| ----------------------- | ---- | -------------------------------------------------- |
 | `node_23e81d9a6ca04d10` | ❌ 0 | `xray exited early (code=3221225794, signal=none)` |
 | `node_1e238ac8aed440cb` | ❌ 0 | `xray exited early (code=3221225794, signal=none)` |
 
@@ -138,14 +139,14 @@ egress test can pass.
 
 ### 2.5 Summary
 
-| Item | State |
-| --- | --- |
-| Python venv | ✅ READY (3.13.15) |
-| Worker script | ✅ READY |
-| FFmpeg | ✅ NOW READY (9.1, installed this step) |
-| Accounts | ❌ ALL DISABLED (0/3 enabled) |
-| Sessions | ❌ ALL STALE (15–20 days old, 10-min TTL) |
-| Proxy nodes | ⚠️ Configured + enabled, but xray crashes (exit 0xC0000005) |
+| Item             | State                                                            |
+| ---------------- | ---------------------------------------------------------------- |
+| Python venv      | ✅ READY (3.13.15)                                               |
+| Worker script    | ✅ READY                                                         |
+| FFmpeg           | ✅ NOW READY (9.1, installed this step)                          |
+| Accounts         | ❌ ALL DISABLED (0/3 enabled)                                    |
+| Sessions         | ❌ ALL STALE (15–20 days old, 10-min TTL)                        |
+| Proxy nodes      | ⚠️ Configured + enabled, but xray crashes (exit 0xC0000005)      |
 | Egress to Google | ❓ UNKNOWN (cannot test without working proxy + enabled account) |
 
 **Readiness: 3/7 items READY.** The blockers are identical to M02's
@@ -161,12 +162,12 @@ This section documents the exact unblock path.
 
 ### 3.1 Prerequisite gate (re-confirmed 2026-11-30)
 
-| Prerequisite | Required | Actual | Pass? |
-| --- | --- | --- | --- |
-| ≥1 account `enabled = 1` | `enabled = 1` | All 3 accounts `enabled = 0` | ❌ |
-| ≥1 session inside 10-min TTL | `now - last_verified_at < 10 min` | Latest: 2026-11-15T13:17:37Z (~15 days old) | ❌ |
-| Egress route available | tunnel to Google | 2 VLESS nodes configured; xray crashes (0xC0000005) | ❌ |
-| Real-job permission | owner grant | NOT GRANTED (ALLOW_M02_C_LIVE_JOB = NO) | ❌ |
+| Prerequisite                 | Required                          | Actual                                              | Pass? |
+| ---------------------------- | --------------------------------- | --------------------------------------------------- | ----- |
+| ≥1 account `enabled = 1`     | `enabled = 1`                     | All 3 accounts `enabled = 0`                        | ❌    |
+| ≥1 session inside 10-min TTL | `now - last_verified_at < 10 min` | Latest: 2026-11-15T13:17:37Z (~15 days old)         | ❌    |
+| Egress route available       | tunnel to Google                  | 2 VLESS nodes configured; xray crashes (0xC0000005) | ❌    |
+| Real-job permission          | owner grant                       | NOT GRANTED (ALLOW_M02_C_LIVE_JOB = NO)             | ❌    |
 
 **Result: BLOCKED.** All four prerequisites fail.
 
@@ -181,9 +182,11 @@ This section documents the exact unblock path.
    - Verify: `data/vendor/xray.exe version` exits 0 and prints a version.
 
 2. **Enable the default account** (data change on `data/nlo.sqlite`):
+
    ```sql
    UPDATE accounts SET enabled = 1 WHERE id = 'acc_f95b0872c0d344cc';
    ```
+
    (Chosen because it is the only account with `status = ACTIVE`;
    `acc_3157…` is AUTH_REQUIRED and `acc_9ef8…` is DEGRADED — both would
    additionally trip the `accounts.eligible()` status filter.)
@@ -230,12 +233,12 @@ If the job is not started within 10 minutes, the session expires and
 
 ## 4. Changes Made (this step)
 
-| File | Change |
-| --- | --- |
-| `.env` | Added `NLO_FFMPEG_BIN=C:/Users/s.tabatabaei/ffmpeg-extract/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe` |
-| `.env.example` | No change needed (already documented at line 39–47) |
-| `docs/reports/NLO-STEP1-FFMPEG-LIVE-AUDIT.md` | This report (new) |
-| `CHANGELOG.md` | Step 1 entry |
+| File                                          | Change                                                                                                 |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `.env`                                        | Added `NLO_FFMPEG_BIN=C:/Users/s.tabatabaei/ffmpeg-extract/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe` |
+| `.env.example`                                | No change needed (already documented at line 39–47)                                                    |
+| `docs/reports/NLO-STEP1-FFMPEG-LIVE-AUDIT.md` | This report (new)                                                                                      |
+| `CHANGELOG.md`                                | Step 1 entry                                                                                           |
 
 **No product code was changed.** FFmpeg was installed outside the repo
 (at `C:\Users\s.tabatabaei\ffmpeg-extract\`); only the `.env` config
@@ -251,11 +254,11 @@ fully clean up. No product code to revert.
 
 ## 7. Test Verification
 
-| Check | Result |
-| --- | --- |
-| `npm run typecheck` | ✅ PASS (to be run at commit time) |
-| `npm run lint` | ✅ PASS (to be run at commit time) |
-| `npm test` | ✅ 666/666 (to be run at commit time) |
+| Check               | Result                                |
+| ------------------- | ------------------------------------- |
+| `npm run typecheck` | ✅ PASS (to be run at commit time)    |
+| `npm run lint`      | ✅ PASS (to be run at commit time)    |
+| `npm test`          | ✅ 666/666 (to be run at commit time) |
 
 **Verification level:** FFmpeg installation is **live-verified** on this
 workstation (version check + actual WAV→MP3 transcode). The server code

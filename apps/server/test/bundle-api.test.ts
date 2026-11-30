@@ -5,6 +5,7 @@ import type { FastifyInstance } from "fastify";
 import type { AppContext } from "../src/app-context.js";
 import { makeAppContext } from "./helpers.js";
 import { buildApp } from "../src/api/server.js";
+import type { TokenScope } from "../src/domain/api-tokens.repo.js";
 
 /**
  * Step 3a/3b: Bundle API integration tests.
@@ -57,8 +58,11 @@ const jsonH = (extra: Record<string, string> = {}) => ({
 });
 
 /** Helper: create a token and return its plaintext. */
-function createToken(ctx: AppContext, scopes: string[] = ["jobs:read", "jobs:write", "jobs:download"]) {
-  return ctx.apiTokens.create({ name: "test-bundle", scopes: scopes as any });
+function createToken(
+  ctx: AppContext,
+  scopes: TokenScope[] = ["jobs:read", "jobs:write", "jobs:download"],
+) {
+  return ctx.apiTokens.create({ name: "test-bundle", scopes });
 }
 
 describe("POST /api/v1/bundles (integration)", () => {
@@ -86,7 +90,13 @@ describe("POST /api/v1/bundles (integration)", () => {
     expect(body.status).toBe("created");
     expect(body.items).toHaveLength(5);
     const types = body.items.map((i) => i.type).sort();
-    expect(types).toEqual(["audio_summary", "blog_post", "deep_dive", "short_video", "text_summary"]);
+    expect(types).toEqual([
+      "audio_summary",
+      "blog_post",
+      "deep_dive",
+      "short_video",
+      "text_summary",
+    ]);
     for (const item of body.items) {
       expect(item.itemId).toMatch(/^bi_[0-9a-f]{16}$/);
       expect(item.jobId).toMatch(/^j_[0-9a-f]{32}$/);

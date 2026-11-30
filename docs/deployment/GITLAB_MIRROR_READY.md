@@ -13,24 +13,24 @@ credentials. No infrastructure changes have been made.
 
 ## 1. Current state
 
-| Item                                      | Status                                                                                     |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `.gitlab-ci.yml` in repo                  | **Present** (from M08) — mirrors GitHub Actions: quality, conformance, secret-scan, docker |
-| GitLab remote (`gitlab`)                  | **Not configured** — no `git remote` entry for `git.ai.ismc.ir`                            |
-| GitLab project                            | **Not created** — no `notebooklm-orchestrator` project on `git.ai.ismc.ir`                 |
-| GitLab runner                             | **Not provisioned** — pipeline will not run until a runner is registered                  |
-| Secret scan                               | **Ready** — `secret-scan` job in `.gitlab-ci.yml` (same gate as GitHub CI)                 |
-| GitLab instance                           | `git.ai.ismc.ir` (GitLab CE, on `172.30.0.133`)                                            |
+| Item                     | Status                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------ |
+| `.gitlab-ci.yml` in repo | **Present** (from M08) — mirrors GitHub Actions: quality, conformance, secret-scan, docker |
+| GitLab remote (`gitlab`) | **Not configured** — no `git remote` entry for `git.ai.ismc.ir`                            |
+| GitLab project           | **Not created** — no `notebooklm-orchestrator` project on `git.ai.ismc.ir`                 |
+| GitLab runner            | **Not provisioned** — pipeline will not run until a runner is registered                   |
+| Secret scan              | **Ready** — `secret-scan` job in `.gitlab-ci.yml` (same gate as GitHub CI)                 |
+| GitLab instance          | `git.ai.ismc.ir` (GitLab CE, on `172.30.0.133`)                                            |
 
 ---
 
 ## 2. What's needed from the owner
 
-| Item                    | Detail                                                                                       |
-| ----------------------- | ---------------------------------------------------------------------------------------------- |
-| GitLab PAT              | Personal Access Token, scope **`api`**, 30–90 day expiry, for the maintainer account          |
-| GitLab project namespace | The group/namespace path to create the project under (e.g. `group/nlo`)                     |
-| Runner approval         | Explicit approval to provision a GitLab runner (infrastructure change, separate gate)         |
+| Item                     | Detail                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| GitLab PAT               | Personal Access Token, scope **`api`**, 30–90 day expiry, for the maintainer account  |
+| GitLab project namespace | The group/namespace path to create the project under (e.g. `group/nlo`)               |
+| Runner approval          | Explicit approval to provision a GitLab runner (infrastructure change, separate gate) |
 
 The token is used **only** to create the project and authenticate pushes.
 It is stored as a masked CI/CD variable or in an untracked env file —
@@ -96,12 +96,12 @@ Append-only pushes only — **no force-push automation**.
 `.gitlab-ci.yml` is already committed and mirrors
 `.github/workflows/ci.yml`:
 
-| Job          | Stage   | What it runs                                                          |
-| ------------ | ------- | --------------------------------------------------------------------- |
-| `quality`    | quality | `npm ci` → lint → format:check → typecheck → test → build → OpenAPI  |
-| `conformance`| quality | C1–C6 provider conformance suites (mock level; C7 is live, never CI)  |
-| `secret-scan`| quality | git-grep gate over tracked files (no new dependency)                  |
-| `docker`     | docker  | `docker build` + smoke test (gated behind `BUILD_DOCKER=1`)           |
+| Job           | Stage   | What it runs                                                         |
+| ------------- | ------- | -------------------------------------------------------------------- |
+| `quality`     | quality | `npm ci` → lint → format:check → typecheck → test → build → OpenAPI  |
+| `conformance` | quality | C1–C6 provider conformance suites (mock level; C7 is live, never CI) |
+| `secret-scan` | quality | git-grep gate over tracked files (no new dependency)                 |
+| `docker`      | docker  | `docker build` + smoke test (gated behind `BUILD_DOCKER=1`)          |
 
 **No runner has been created.** Once the owner provisions a runner:
 
@@ -123,11 +123,11 @@ Append-only pushes only — **no force-push automation**.
 
 ## 4. What's blocked
 
-| Item                    | Blocker                                              |
-| ----------------------- | ---------------------------------------------------- |
-| Project creation        | Owner PAT (scope `api`)                               |
-| First mirror push       | Project must exist first                              |
-| CI pipeline             | Runner must be provisioned (infrastructure approval)  |
+| Item              | Blocker                                              |
+| ----------------- | ---------------------------------------------------- |
+| Project creation  | Owner PAT (scope `api`)                              |
+| First mirror push | Project must exist first                             |
+| CI pipeline       | Runner must be provisioned (infrastructure approval) |
 
 **No code changes are needed** — `.gitlab-ci.yml` is already committed and
 valid. Once the token and runner are available, only the one-time setup
