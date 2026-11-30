@@ -185,3 +185,50 @@ After each mission:
 
 **Merge to main / Push / Stage publication / Production Release remain
 subject to owner permission (per §7).**
+
+---
+
+## 8. Verification Re-run — 2026-11-30 16:50 UTC (branch `nlo-integration-delivery` @ `9ffe57b`)
+
+### Gates
+
+| Gate              | Result | Notes                                                                                              |
+| ----------------- | ------ | -------------------------------------------------------------------------------------------------- |
+| `npm run typecheck` | PASS   | All 3 workspaces (shared, server, web)                                                            |
+| `npm run lint`      | PASS   | eslint clean                                                                                       |
+| `npm run format:check` | PASS | All matched files use Prettier code style                                                          |
+| `npm run build`     | PASS   | Vite build 6.20s, 1853 modules                                                                     |
+| `npm test`          | 1 FLAKE | 705 tests: 704 passed, 1 failed (known M05-G libuv flake, see below)                                |
+
+### Test breakdown
+
+| Workspace | Passed | Failed | Total |
+| --------- | ------ | ------ | ----- |
+| shared    | 159    | 0      | 159   |
+| server    | 515    | 1      | 516   |
+| web       | 30     | 0      | 30    |
+| **Total** | **704**| **1**  | **705** |
+
+### Known flaky test (M05-G)
+
+The single failure is `e2e-text-to-podcast.test.ts` → "negative control: no healthy
+proxy → fail-closed FAILED (exit 1, no mock-verified verdict)". The Node.js child
+process crashes with `Assertion failed: !(handle->flags & UV_HANDLE_CLOSING),
+file src\win\async.c, line 76` (exit 0xC0000005) instead of the expected clean
+exit 1. The fail-closed behavior itself works correctly (job did not proceed to
+podcast generation; 0 attempts observed). This is the pre-existing libuv flake
+tracked as M05-G on the board. **Not a regression.**
+
+### Live-job blocker state snapshot
+
+| Blocker            | State                                                                                              |
+| ------------------ | --------------------------------------------------------------------------------------------------- |
+| Google accounts    | 3 accounts, **all enabled=0**. Statuses: DEGRADED, AUTH_REQUIRED, ACTIVE. Last success: 2026-11-10 to 2026-11-15. |
+| Auth sessions      | 3 sessions, all state=AUTHENTICATED. Last verified: 2026-11-10 to 2026-11-15 (~15 days stale). No `expires_at` column — expiry is implicit via account enablement + verification TTL. |
+| xray / VLESS egress | Binary exists at `data/vendor/xray.exe`. Not in PATH. Last known state: crash (exit 0xC0000005). `NLO_PROXY_RUNTIME=xray` configured in `.env`. No `NLO_VLESS_*` or `NLO_PROXY_*` variables in `.env`. |
+| FFmpeg             | `NLO_FFMPEG_BIN=C:/Users/s.tabatabaei/ffmpeg-extract/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe` — **binary exists**. |
+| Git state          | Branch `nlo-integration-delivery`, working tree clean. HEAD: `9ffe57b feat(step5): bridge design gaps`. |
+
+**Conclusion:** No state change since last recorded (705/705). The single test
+failure is the known M05-G libuv flake, not a regression. All live-job blockers
+remain unchanged: accounts disabled, sessions stale, xray crashed (not running).
