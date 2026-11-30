@@ -156,6 +156,7 @@ export function buildOpenApiDocument(ctx: AppContext): Record<string, unknown> {
       { name: "meta", description: "Health, provider capability, settings, secrets." },
       { name: "providers", description: "Provider capability registry (providers:read)." },
       { name: "tokens", description: "API token management (admin)." },
+      { name: "bundles", description: "RAG Green-Answer bundle pipelines (create, status, audio, relay)." },
       {
         name: "orchestrator",
         description: "Cross-product RAG orchestration (radio RAG + NotebookLM).",
@@ -830,6 +831,119 @@ export function buildOpenApiDocument(ctx: AppContext): Record<string, unknown> {
             "200": jsonResponse("Requeue result."),
             "404": errorResponse("not_found"),
             "409": errorResponse("invalid_state_transition"),
+          },
+        },
+      },
+
+      // ---------------- bundles (3a) ----------------
+      "/bundles": {
+        post: {
+          tags: ["bundles"],
+          ...bearerParams(),
+          summary: "Create a bundle: a parent + child jobs from a green-answer input.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["content", "language"],
+                  properties: {
+                    content: { type: "string", minLength: 1 },
+                    language: { type: "string", enum: ["en", "fa"] },
+                    items: {
+                      type: "array",
+                      items: {
+                        type: "string",
+                        enum: ["deep_dive", "audio_summary", "text_summary", "blog_post", "short_video"],
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "201": {
+              description: "Bundle created with child jobs.",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+            "400": errorResponse("validation"),
+            "401": errorResponse("unauthorized"),
+            "429": errorResponse("rate_limited"),
+          },
+        },
+      },
+      "/bundles/{id}": {
+        get: {
+          tags: ["bundles"],
+          ...bearerParams(),
+          summary: "Get bundle status and item statuses.",
+          parameters: [idParam("id")],
+          responses: {
+            "200": {
+              description: "Bundle with items.",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+            "401": errorResponse("unauthorized"),
+            "404": errorResponse("not_found"),
+          },
+        },
+      },
+      "/bundles/{id}/audio": {
+        get: {
+          tags: ["bundles"],
+          ...bearerParams(),
+          summary: "Redirect to the deep_dive audio artifact (302) or 202 if not ready.",
+          parameters: [idParam("id")],
+          responses: {
+            "302": { description: "Redirect to the artifact download URL." },
+            "202": { description: "Audio not yet available." },
+            "401": errorResponse("unauthorized"),
+            "404": errorResponse("not_found"),
+          },
+        },
+      },
+      "/bundles/{id}/relay": {
+        get: {
+          tags: ["bundles"],
+          ...bearerParams(),
+          summary: "Redirect to the artifact for the given item type (302) or 202 if not ready.",
+          parameters: [
+            idParam("id"),
+            { name: "type", in: "query", required: true, schema: { type: "string" } },
+          ],
+          responses: {
+            "302": { description: "Redirect to the artifact download URL." },
+            "202": { description: "Artifact not yet available." },
+            "400": errorResponse("validation"),
+            "401": errorResponse("unauthorized"),
+            "404": errorResponse("not_found"),
+          },
+        },
+      },
+      "/jobs/{id}/artifacts/{artifactId}/stream": {
+        get: {
+          tags: ["bundles"],
+          ...bearerParams(),
+          summary: "Stream an artifact with HTTP Range support (200 full / 206 partial).",
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+            { name: "artifactId", in: "path", required: true, schema: { type: "string" } },
+            { name: "Range", in: "header", required: false, schema: { type: "string" } },
+          ],
+          responses: {
+            "200": {
+              description: "Full file with content-type and accept-ranges headers.",
+              content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } },
+            },
+            "206": {
+              description: "Partial content with content-range header.",
+              content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } },
+            },
+            "401": errorResponse("unauthorized"),
+            "403": errorResponse("forbidden"),
+            "404": errorResponse("not_found"),
           },
         },
       },

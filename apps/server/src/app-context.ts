@@ -12,6 +12,7 @@ import { JobLocks } from "./domain/jobs.lock.js";
 import { ProxiesRepo } from "./domain/proxies.repo.js";
 import { JobStagesRepo } from "./domain/stages.repo.js";
 import { TemplatesRepo } from "./domain/templates.repo.js";
+import { BundlesRepo } from "./domain/bundles.repo.js";
 import { WebhookDeliveriesRepo, WebhookEndpointsRepo } from "./domain/webhooks.repo.js";
 import { SecretVault } from "./secrets/vault.js";
 import { WebhookDispatcher } from "./webhooks/dispatcher.js";
@@ -45,6 +46,8 @@ export interface AppContext {
   stages: JobStagesRepo;
   /** M09 (B-P3-1): versioned content templates as data (ADR-002 decision 4). */
   templates: TemplatesRepo;
+  /** Step 3a: bundle orchestration (RAG Green-Answer → NLO Bundle Pipeline). */
+  bundles: BundlesRepo;
   provider: NotebookLMProvider;
   /** NLO-P4-1A: the provider registry (single source for /api/v1/capabilities). */
   registry: ProviderRegistry;
@@ -94,6 +97,7 @@ export function createAppContext(config: AppConfig = loadConfig()): AppContext {
   // in-code catalog on first boot (idempotent — never clobbers an edited row).
   const templates = new TemplatesRepo(db);
   const seeded = templates.seedFromCatalog();
+  const bundles = new BundlesRepo(db);
   if (seeded > 0) {
     console.log(`[nlo] seeded ${seeded} content template row(s) into content_templates`);
   }
@@ -316,6 +320,7 @@ export function createAppContext(config: AppConfig = loadConfig()): AppContext {
     artifacts,
     stages,
     templates,
+    bundles,
     provider,
     registry,
     runtime,

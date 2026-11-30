@@ -13,3 +13,4 @@ export * from "./input-capabilities.js";
 export * from "./templates.js";
 export * from "./e2e-contract.js";
 export * from "./provider-descriptor.js";
+export * from "./bundle-prompts.js";

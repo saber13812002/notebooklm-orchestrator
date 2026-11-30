@@ -1,0 +1,480 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { writeFileSync, mkdirSync } from "node:fs";
+import path from "node:path";
+import type { FastifyInstance } from "fastify";
+import type { AppContext } from "../src/app-context.js";
+import { makeAppContext } from "./helpers.js";
+import { buildApp } from "../src/api/server.js";
+
+/**
+ * Step 3a/3b: Bundle API integration tests.
+ *
+ * Covers:
+ *  - POST /api/v1/bundles — creates bundle + child jobs
+ *  - POST /api/v1/bundles — validation (missing content, invalid items)
+ *  - POST /api/v1/bundles — auth required (401 without token)
+ *  - GET /api/v1/bundles/:id — returns status
+ *  - GET /api/v1/bundles/:id — 404 for unknown id
+ *  - GET /api/v1/bundles/:id/audio — 202 when processing
+ *  - GET /api/v1/bundles/:id/audio — 302 when complete
+ *  - GET /api/v1/jobs/:id/artifacts/:artifactId/stream — 200 full file
+ *  - GET /api/v1/jobs/:id/artifacts/:artifactId/stream — 206 with Range
+ *  - GET /api/v1/bundles/:id/relay — 302 redirect
+ *  - GET /api/v1/bundles/:id/relay — 202 when not ready
+ */
+
+interface RunningApp {
+  ctx: AppContext;
+  app: FastifyInstance;
+  stop(): Promise<void>;
+}
+
+async function startApp(env: Record<string, string> = {}): Promise<RunningApp> {
+  const ctx = await makeAppContext(env);
+  const app = await buildApp(ctx);
+  await app.ready();
+  return {
+    ctx,
+    app,
+    stop: async () => {
+      await app.close();
+      await ctx.close();
+    },
+  };
+}
+
+let running: RunningApp | null = null;
+afterEach(async () => {
+  if (running) {
+    await running.stop();
+    running = null;
+  }
+});
+
+const jsonH = (extra: Record<string, string> = {}) => ({
+  "content-type": "application/json",
+  ...extra,
+});
+
+/** Helper: create a token and return its plaintext. */
+function createToken(ctx: AppContext, scopes: string[] = ["jobs:read", "jobs:write", "jobs:download"]) {
+  return ctx.apiTokens.create({ name: "test-bundle", scopes: scopes as any });
+}
+
+describe("POST /api/v1/bundles (integration)", () => {
+  beforeEach(async () => {
+    running = await startApp({});
+  });
+
+  it("creates a bundle with all 5 items by default", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "Test content about quantum computing",
+        language: "en",
+      }),
+    });
+    expect(res.statusCode).toBe(201);
+    const body = res.json() as {
+      bundleId: string;
+      status: string;
+      items: { itemId: string; type: string; jobId: string; status: string }[];
+    };
+    expect(body.bundleId).toMatch(/^b_[0-9a-f]{32}$/);
+    expect(body.status).toBe("created");
+    expect(body.items).toHaveLength(5);
+    const types = body.items.map((i) => i.type).sort();
+    expect(types).toEqual(["audio_summary", "blog_post", "deep_dive", "short_video", "text_summary"]);
+    for (const item of body.items) {
+      expect(item.itemId).toMatch(/^bi_[0-9a-f]{16}$/);
+      expect(item.jobId).toMatch(/^j_[0-9a-f]{32}$/);
+      expect(item.status).toBe("queued");
+    }
+  });
+
+  it("creates a bundle with a subset of items", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "Test content",
+        language: "fa",
+        items: ["deep_dive", "text_summary"],
+        title: "My Bundle",
+      }),
+    });
+    expect(res.statusCode).toBe(201);
+    const body = res.json() as { items: { type: string }[] };
+    expect(body.items).toHaveLength(2);
+    expect(body.items.map((i) => i.type).sort()).toEqual(["deep_dive", "text_summary"]);
+  });
+
+  it("rejects missing content with 400", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({ language: "en" }),
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.code).toBe("validation_error");
+  });
+
+  it("rejects empty content with 400", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({ content: "", language: "en" }),
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("rejects invalid items with 400", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "Test",
+        language: "en",
+        items: ["invalid_type"],
+      }),
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("rejects missing language with 400", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({ content: "Test" }),
+    });
+    expect(res.statusCode).toBe(400);
+  });
+});
+
+describe("POST /api/v1/bundles — auth required", () => {
+  it("returns 401 without a token when apiAuthEnforced is true", async () => {
+    running = await startApp({ NLO_API_AUTH: "true" });
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({ content: "Test", language: "en" }),
+    });
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe("unauthorized");
+  });
+
+  it("returns 201 with a valid token", async () => {
+    running = await startApp({ NLO_API_AUTH: "true" });
+    const { plaintext } = createToken(running!.ctx);
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH({ authorization: `Bearer ${plaintext}` }),
+      payload: JSON.stringify({ content: "Test content", language: "en" }),
+    });
+    expect(res.statusCode).toBe(201);
+  });
+
+  it("returns 401 with an invalid token", async () => {
+    running = await startApp({ NLO_API_AUTH: "true" });
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH({ authorization: "Bearer nlo_invalid_token" }),
+      payload: JSON.stringify({ content: "Test", language: "en" }),
+    });
+    expect(res.statusCode).toBe(401);
+  });
+});
+
+describe("GET /api/v1/bundles/:id (integration)", () => {
+  beforeEach(async () => {
+    running = await startApp({});
+  });
+
+  it("returns bundle status with items", async () => {
+    // Create a bundle first.
+    const created = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({ content: "Test content", language: "en", items: ["deep_dive"] }),
+    });
+    expect(created.statusCode).toBe(201);
+    const bundleId = (created.json() as { bundleId: string }).bundleId;
+
+    const res = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}`,
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as {
+      bundleId: string;
+      status: string;
+      items: { itemId: string; type: string; jobId: string; status: string }[];
+      createdAt: string;
+    };
+    expect(body.bundleId).toBe(bundleId);
+    expect(body.status).toBe("processing");
+    expect(body.items).toHaveLength(1);
+    expect(body.items[0]!.type).toBe("deep_dive");
+    expect(body.items[0]!.status).toBe("queued");
+    expect(body.createdAt).toBeTruthy();
+  });
+
+  it("returns 404 for an unknown bundle id", async () => {
+    const res = await running!.app.inject({
+      method: "GET",
+      url: "/api/v1/bundles/b_00000000000000000000000000000000",
+    });
+    expect(res.statusCode).toBe(404);
+    expect(res.json().error.code).toBe("not_found");
+  });
+});
+
+describe("GET /api/v1/bundles/:id/audio", () => {
+  it("returns 202 when the deep_dive job is not yet complete", async () => {
+    running = await startApp({});
+    const created = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({ content: "Test content", language: "en", items: ["deep_dive"] }),
+    });
+    const bundleId = (created.json() as { bundleId: string }).bundleId;
+
+    const res = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}/audio`,
+    });
+    expect(res.statusCode).toBe(202);
+    expect(res.json()).toMatchObject({ status: "processing" });
+  });
+
+  it("returns 302 when the deep_dive job is complete and has an audio artifact", async () => {
+    running = await startApp({});
+    // Create a bundle.
+    const created = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({ content: "Test content", language: "en", items: ["deep_dive"] }),
+    });
+    const bundleId = (created.json() as { bundleId: string }).bundleId;
+    const body = created.json() as { items: { jobId: string }[] };
+    const jobId = body.items[0]!.jobId;
+
+    // Simulate: walk the job through valid state transitions to SUCCEEDED.
+    running!.ctx.jobs.setStatus(jobId, "VALIDATING");
+    running!.ctx.jobs.setStatus(jobId, "QUEUED");
+    running!.ctx.jobs.setStatus(jobId, "WAITING_FOR_ACCOUNT");
+    running!.ctx.jobs.setStatus(jobId, "WAITING_FOR_PROXY");
+    running!.ctx.jobs.setStatus(jobId, "RUNNING");
+    running!.ctx.jobs.setStatus(jobId, "SUCCEEDED");
+    const jobsDir = path.join(running!.ctx.config.dataDir, "jobs", jobId, "output");
+    mkdirSync(jobsDir, { recursive: true });
+    const filePath = path.join(jobsDir, "test-audio.mp3");
+    writeFileSync(filePath, Buffer.from("fake-mp3-data-for-testing"));
+    const artId = running!.ctx.artifacts.create({
+      jobId,
+      filename: "test-audio.mp3",
+      mediaType: "audio/mpeg",
+      size: 26,
+      source: "application",
+      storageKey: "output/test-audio.mp3",
+      codec: "mp3",
+      sha256: "abc123",
+    });
+    void artId;
+
+    const res = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}/audio`,
+    });
+    expect(res.statusCode).toBe(302);
+    expect(res.headers.location).toContain(`/api/v1/artifacts/${artId}/download`);
+  });
+
+  it("returns 404 for unknown bundle", async () => {
+    running = await startApp({});
+    const res = await running!.app.inject({
+      method: "GET",
+      url: "/api/v1/bundles/b_00000000000000000000000000000000/audio",
+    });
+    expect(res.statusCode).toBe(404);
+  });
+});
+
+describe("GET /api/v1/bundles/:id/relay", () => {
+  it("returns 202 when the item is not ready", async () => {
+    running = await startApp({});
+    const created = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({ content: "Test content", language: "en", items: ["text_summary"] }),
+    });
+    const bundleId = (created.json() as { bundleId: string }).bundleId;
+
+    const res = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}/relay?type=text_summary`,
+    });
+    expect(res.statusCode).toBe(202);
+    expect(res.json()).toMatchObject({ status: "processing" });
+  });
+
+  it("returns 302 when the item is complete and has an artifact", async () => {
+    running = await startApp({});
+    const created = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({ content: "Test content", language: "en", items: ["text_summary"] }),
+    });
+    const bundleId = (created.json() as { bundleId: string }).bundleId;
+    const body = created.json() as { items: { jobId: string }[] };
+    const jobId = body.items[0]!.jobId;
+
+    // Simulate success + artifact (walk valid state transitions).
+    running!.ctx.jobs.setStatus(jobId, "VALIDATING");
+    running!.ctx.jobs.setStatus(jobId, "QUEUED");
+    running!.ctx.jobs.setStatus(jobId, "WAITING_FOR_ACCOUNT");
+    running!.ctx.jobs.setStatus(jobId, "WAITING_FOR_PROXY");
+    running!.ctx.jobs.setStatus(jobId, "RUNNING");
+    running!.ctx.jobs.setStatus(jobId, "SUCCEEDED");
+    const jobsDir = path.join(running!.ctx.config.dataDir, "jobs", jobId, "output");
+    mkdirSync(jobsDir, { recursive: true });
+    const filePath = path.join(jobsDir, "summary.txt");
+    writeFileSync(filePath, Buffer.from("test summary content"));
+    const artId = running!.ctx.artifacts.create({
+      jobId,
+      filename: "summary.txt",
+      mediaType: "text/plain",
+      size: 20,
+      source: "application",
+      storageKey: "output/summary.txt",
+    });
+
+    const res = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}/relay?type=text_summary`,
+    });
+    expect(res.statusCode).toBe(302);
+    expect(res.headers.location).toContain(`/api/v1/artifacts/${artId}/download`);
+  });
+
+  it("returns 400 for invalid type param", async () => {
+    running = await startApp({});
+    const created = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({ content: "Test", language: "en" }),
+    });
+    const bundleId = (created.json() as { bundleId: string }).bundleId;
+
+    const res = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}/relay?type=invalid`,
+    });
+    expect(res.statusCode).toBe(400);
+  });
+});
+
+describe("GET /api/v1/jobs/:id/artifacts/:artifactId/stream", () => {
+  it("returns 200 with full file when no Range header", async () => {
+    running = await startApp({});
+    // Create a job + artifact with a real file.
+    const job = running!.ctx.jobs.create({
+      input: {
+        prompt: "test",
+        inputType: "text",
+        text: { sha256: "x", sizeBytes: 1, charCount: 1, language: null },
+        audio: { originalName: "", mediaType: "", size: 0, sha256: "", providerConfirmed: false },
+        preferredAccountId: null,
+        preferredNodeId: null,
+      },
+      configSnapshot: { provider: "mock" },
+    });
+    const jobsDir = path.join(running!.ctx.config.dataDir, "jobs", job.id, "output");
+    mkdirSync(jobsDir, { recursive: true });
+    const fileContent = Buffer.from("0123456789abcdef"); // 16 bytes
+    writeFileSync(path.join(jobsDir, "test.mp3"), fileContent);
+    const artId = running!.ctx.artifacts.create({
+      jobId: job.id,
+      filename: "test.mp3",
+      mediaType: "audio/mpeg",
+      size: 16,
+      source: "application",
+      storageKey: "output/test.mp3",
+      codec: "mp3",
+    });
+
+    const res = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/jobs/${job.id}/artifacts/${artId}/stream`,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toBe("audio/mpeg");
+    expect(res.headers["accept-ranges"]).toBe("bytes");
+    expect(res.headers["content-length"]).toBe("16");
+    expect(res.payload).toBe("0123456789abcdef");
+  });
+
+  it("returns 206 with Range header (partial content)", async () => {
+    running = await startApp({});
+    const job = running!.ctx.jobs.create({
+      input: {
+        prompt: "test",
+        inputType: "text",
+        text: { sha256: "x", sizeBytes: 1, charCount: 1, language: null },
+        audio: { originalName: "", mediaType: "", size: 0, sha256: "", providerConfirmed: false },
+        preferredAccountId: null,
+        preferredNodeId: null,
+      },
+      configSnapshot: { provider: "mock" },
+    });
+    const jobsDir = path.join(running!.ctx.config.dataDir, "jobs", job.id, "output");
+    mkdirSync(jobsDir, { recursive: true });
+    const fileContent = Buffer.from("0123456789abcdef"); // 16 bytes
+    writeFileSync(path.join(jobsDir, "test.mp3"), fileContent);
+    const artId = running!.ctx.artifacts.create({
+      jobId: job.id,
+      filename: "test.mp3",
+      mediaType: "audio/mpeg",
+      size: 16,
+      source: "application",
+      storageKey: "output/test.mp3",
+      codec: "mp3",
+    });
+
+    const res = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/jobs/${job.id}/artifacts/${artId}/stream`,
+      headers: { range: "bytes=4-7" },
+    });
+    expect(res.statusCode).toBe(206);
+    expect(res.headers["content-type"]).toBe("audio/mpeg");
+    expect(res.headers["content-range"]).toBe("bytes 4-7/16");
+    expect(res.headers["content-length"]).toBe("4");
+    expect(res.payload).toBe("4567");
+  });
+
+  it("returns 404 for unknown job", async () => {
+    running = await startApp({});
+    const res = await running!.app.inject({
+      method: "GET",
+      url: "/api/v1/jobs/j_00000000000000000000000000000000/artifacts/art_0000000000000000/stream",
+    });
+    expect(res.statusCode).toBe(404);
+  });
+});
