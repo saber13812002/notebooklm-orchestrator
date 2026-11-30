@@ -233,3 +233,42 @@ tracked as M05-G on the board. **Not a regression.**
 **Conclusion:** No state change since last recorded (705/705). The single test
 failure is the known M05-G libuv flake, not a regression. All live-job blockers
 remain unchanged: accounts disabled, sessions stale, xray crashed (not running).
+
+---
+
+## 9. Verification Re-run — 2026-11-30 21:21 UTC (branch `nlo-integration-delivery` @ `0396391`)
+
+Safe verification-only pass (mock provider). No merge, no push, no deploy, no
+live NotebookLM job.
+
+### Gates
+
+| Gate                   | Result | Notes                                           |
+| ---------------------- | ------ | ----------------------------------------------- |
+| `npm run typecheck`    | PASS   | All 3 workspaces (shared, server, web)          |
+| `npm run lint`         | PASS   | eslint clean                                    |
+| `npm run format:check` | PASS   | All matched files use Prettier code style       |
+| `npm run build`        | PASS   | Vite build 5.87s, 1853 modules                  |
+| `npm test`             | PASS   | **714/714** (no M05-G flake triggered this run) |
+
+### Test breakdown
+
+| Workspace | Passed  | Failed | Total   |
+| --------- | ------- | ------ | ------- |
+| shared    | 159     | 0      | 159     |
+| server    | 525     | 0      | 525     |
+| web       | 30      | 0      | 30      |
+| **Total** | **714** | **0**  | **714** |
+
+### Git + board state (read-only)
+
+- Working tree: **clean** (nothing to commit).
+- HEAD: `0396391 feat(step7): reconcile RAG metadata superset + tighten bundle contract alignment (tests)`.
+- `nlo-integration-delivery` at `0396391`; **not merged** into `main` (`main` = `bc6086b`).
+- **Not pushed**: `origin/nlo-integration-delivery` still at `ab9cb5d` (Step 4); `0396391` absent from all remote refs.
+- `CHANGELOG.md` already reflects Step 7 at `0396391` (RAG superset, relay URL, `completedAt`, 9 new tests, 714/714 gate breakdown, "not merged / not pushed").
+- Board `INT-6` row already reads "714/714; not pushed".
+
+**Conclusion:** All 5 gates green at 714/714. The pre-existing M05-G libuv flake did
+not trigger on this run. Board/changelog Step 7 records were already accurate; only
+this §8→§9 re-run snapshot was appended. No state change requiring a source edit.
