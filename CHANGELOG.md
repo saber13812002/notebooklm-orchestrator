@@ -8,6 +8,43 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-30] — Step 2: Production Deploy Runbook + External Service Integration Contracts
+
+### Done
+
+- **`docs/deployment/FORWARD_DEPLOY_RUNBOOK.md`** (M08-H): pre-deploy
+  checklist, deploy steps (script + manual), post-deploy verification,
+  rollback (code + DB), risk assessment. Status: documented, NOT executed
+  (`ALLOW_M08_H_PROD_DEPLOY = NO`).
+- **`docs/deployment/GITLAB_MIRROR_READY.md`** (M08-A): ready-to-run steps
+  for GitLab mirror setup (project creation, remote add, initial push,
+  ongoing mirror, CI). Status: documented, NOT executed
+  (`GITLAB_MIRROR_CONFIG = SKIP`).
+- **`docs/deployment/WIKIJS_PUBLICATION_READY.md`** (M08-E): ready-to-run
+  steps for Wiki.js publication (15 source files, cURL + Node batch script,
+  page map). Status: documented, NOT executed (`WIKIJS_CONFIG = SKIP`).
+- **`docs/integrations/EXTERNAL_SERVICE_CONTRACT.md`**: RAG +
+  Bale/Telegram integration contract — architecture overview, bundle API
+  design (NEW endpoints for Step 3), audio streaming model, bot-gate
+  metadata, auth model, cURL examples, MCP tools, error envelope, security
+  notes. Status: designed, NOT implemented.
+
+### Verified
+
+- `npm run typecheck` ✅
+- `npm run lint` ✅
+- `npm test` — **665/666 passing** (1 pre-existing Windows libuv flake in
+  `e2e-text-to-podcast.test.ts` negative control; not caused by this commit).
+  No product code changed; docs only.
+
+### Notes
+
+- No product code changed. Docs only.
+- No production deploy. No merge/push.
+- NEW endpoints (bundles, stream, bundle/audio) are design targets for
+  Step 3 — not yet implemented.
+- Branch: `nlo-integration-delivery` (from `main @ bc6086b`).
+
 ## [2026-11-30] — Step 1: FFmpeg Setup + Live Environment Re-Audit
 
 ### Done
