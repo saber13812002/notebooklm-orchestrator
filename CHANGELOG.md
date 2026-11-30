@@ -8,6 +8,43 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-30] — Step 1: FFmpeg Setup + Live Environment Re-Audit
+
+### Done
+
+- **FFmpeg installed** (9.1-essentials, gyan.dev build) at
+  `C:/Users/s.tabatabaei/ffmpeg-extract/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe`.
+  No system package manager available (no winget, no choco); direct download
+  used. Manual install steps documented in the report.
+- **`NLO_FFMPEG_BIN` set** in `.env` to the absolute path. `.env.example`
+  already had the variable documented (line 39–47) — no change needed.
+- **MP3 transcode verified:** generated 2 s WAV → transcoded to MP3
+  (14,515 bytes) using the exact `buildFfmpegArgs` command. Live-verified.
+- **Live environment re-audited** (2026-11-30 05:06 UTC, read-only DB):
+  - Python venv: ✅ READY (3.13.15)
+  - Worker script: ✅ READY
+  - FFmpeg: ✅ NOW READY (was NOT READY in M02)
+  - Accounts: ❌ ALL DISABLED (0/3 enabled, same as M02)
+  - Sessions: ❌ ALL STALE (15–20 days old, 10-min TTL, same as M02)
+  - Proxy nodes: ⚠️ Configured + enabled (2 VLESS), but xray crashes
+    (exit 0xC0000005 — new finding; not observed in M02)
+- **M02-C gate documented:** BLOCKED (ALLOW_M02_C_LIVE_JOB = NO). Exact
+  unblock steps (fix xray → enable account → re-verify session → grant
+  permission → run scenario) in `docs/reports/NLO-STEP1-FFMPEG-LIVE-AUDIT.md` §3.
+
+### Verified
+
+- `npm run typecheck` ✅
+- `npm run lint` ✅
+- `npm test` ✅ — **666 tests** (shared 153, server 483, web 30)
+
+### Notes
+
+- No product code changed. Docs + `.env` only.
+- No live job executed. No production changes. No merge/push.
+- Report: `docs/reports/NLO-STEP1-FFMPEG-LIVE-AUDIT.md`.
+- Branch: `nlo-integration-delivery` (from `main @ bc6086b`).
+
 ## [2026-11-29] — Mission M10-E: Final Integration — Merge to Main + Push All Branches
 
 ### Done
