@@ -1,6 +1,12 @@
 import { z } from "zod";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { ApiError, ApiCodes, BUNDLE_ITEM_TYPES, getBundlePrompt } from "@nlo/shared";
+import {
+  ApiError,
+  ApiCodes,
+  BUNDLE_ITEM_TYPES,
+  BUNDLE_PROMPTS,
+  getBundlePrompt,
+} from "@nlo/shared";
 import type { AppContext } from "../../app-context.js";
 import { dataPaths } from "../../config.js";
 import { resolveWithin } from "@nlo/shared";
@@ -27,6 +33,25 @@ const bundleBody = z.object({
   language: z.string().max(16).min(2),
   items: z.array(z.enum(BUNDLE_ITEM_TYPES)).min(1).optional(),
   title: z.string().max(200).optional().nullable(),
+  // Step 5 (bridge): optional metadata fields (backwards-compatible).
+  rag: z
+    .object({
+      source: z.string().max(200).optional(),
+      query: z.string().max(5000).optional(),
+      answer: z.string().max(50000).optional(),
+      citations: z.array(z.string().max(500)).max(20).optional(),
+    })
+    .optional(),
+  botGate: z
+    .object({
+      bot: z.string().max(64).optional(),
+      freeItems: z.number().int().min(0).max(100).optional(),
+      requiresLogin: z.boolean().optional(),
+      loginPrompt: z.string().max(500).optional(),
+      botUrl: z.string().max(500).optional(),
+    })
+    .optional(),
+  webhookUrl: z.string().url().max(2048).optional().nullable(),
 });
 
 const relayQuery = z.object({
@@ -126,11 +151,19 @@ export function registerBundleRoutes(
       throw new ApiError(ApiCodes.validation, "invalid language code", 400);
     }
 
+    // Step 5 (bridge): build the metadata JSON (only include provided fields).
+    const metaObj: Record<string, unknown> = {};
+    if (body.rag) metaObj.rag = body.rag;
+    if (body.botGate) metaObj.botGate = body.botGate;
+    if (body.webhookUrl) metaObj.webhookUrl = body.webhookUrl;
+    const metadata = Object.keys(metaObj).length > 0 ? JSON.stringify(metaObj) : null;
+
     // Create the bundle record.
     const bundle = ctx.bundles.create({
       content: body.content,
       language: lang,
       title: body.title?.trim() || null,
+      metadata,
     });
 
     // Create a child job for each requested item.
@@ -207,12 +240,23 @@ export function registerBundleRoutes(
 
     const bundleStatus = computeBundleStatus(items);
 
+    // Step 5 (bridge): parse and return metadata if present.
+    let parsedMeta: Record<string, unknown> | undefined;
+    if (bundle.metadata) {
+      try {
+        parsedMeta = JSON.parse(bundle.metadata);
+      } catch {
+        parsedMeta = undefined;
+      }
+    }
+
     return {
       bundleId: bundle.id,
       status: bundleStatus,
       items,
       createdAt: bundle.createdAt,
       ...(bundle.completedAt ? { completedAt: bundle.completedAt } : {}),
+      ...(parsedMeta ? { metadata: parsedMeta } : {}),
     };
   });
 
@@ -251,9 +295,11 @@ export function registerBundleRoutes(
   });
 
   // ---------------------------------------------------------------------------
-  // GET /api/v1/bundles/:id/relay?type=... — 302 to an item's artifact
+  // GET /api/v1/bundles/:id/relay?type=...[&public=1] — 302 to an item's
+  // artifact, or 200 JSON public relay URL when ?public=1 and NLO_RELAY_BASE_URL
+  // is configured.
   // ---------------------------------------------------------------------------
-  app.get<{ Params: { id: string }; Querystring: { type?: string } }>(
+  app.get<{ Params: { id: string }; Querystring: { type?: string; public?: string } }>(
     `${base}/bundles/:id/relay`,
     async (req, reply) => {
       const bundle = ctx.bundles.get(req.params.id);
@@ -289,9 +335,36 @@ export function registerBundleRoutes(
         throw new ApiError(ApiCodes.notFound, `no artifact found for ${type}`, 404);
       }
 
+      // Step 5 (bridge): ?public=1 returns a 200 JSON public relay URL
+      // instead of a 302 redirect, for external services that need a
+      // direct URL to hand off to their own infrastructure.
+      if (req.query.public === "1" && ctx.config.relayBaseUrl) {
+        return reply.code(200).send({
+          url: `${ctx.config.relayBaseUrl}${base}/artifacts/${art.id}/download`,
+          sizeBytes: art.size,
+          sha256: art.sha256,
+        });
+      }
+
       redirectArtifact(req, reply, art);
     },
   );
+
+  // ---------------------------------------------------------------------------
+  // GET /api/v1/bundle-prompts?language=fa — list default prompts
+  // ---------------------------------------------------------------------------
+  app.get<{ Querystring: { language?: string } }>(`${base}/bundle-prompts`, async (req) => {
+    const lang = (req.query.language ?? "").trim().toLowerCase() || "fa";
+    const prompts = BUNDLE_ITEM_TYPES.map((type) => {
+      const entry = BUNDLE_PROMPTS[type];
+      return {
+        type: entry.type,
+        description: entry.description,
+        prompt: entry.prompt(`[content]`, lang),
+      };
+    });
+    return { language: lang, prompts };
+  });
 
   // ---------------------------------------------------------------------------
   // GET /api/jobs/:id/artifacts/:artifactId/stream — Range-capable streaming
@@ -363,6 +436,10 @@ export function registerBundleRoutes(
           "content-disposition",
           `inline; filename="${encodeURIComponent(art.filename)}"`,
         );
+        // Step 5 (bridge): relay host hint for external services.
+        if (ctx.config.relayBaseUrl) {
+          reply.header("x-relay-host", ctx.config.relayBaseUrl);
+        }
         reply.code(206);
         const stream = createReadStream(file, { start, end });
         return reply.send(stream);
@@ -373,6 +450,10 @@ export function registerBundleRoutes(
       reply.header("accept-ranges", "bytes");
       reply.header("content-length", total);
       reply.header("content-disposition", `inline; filename="${encodeURIComponent(art.filename)}"`);
+      // Step 5 (bridge): relay host hint for external services.
+      if (ctx.config.relayBaseUrl) {
+        reply.header("x-relay-host", ctx.config.relayBaseUrl);
+      }
       return reply.send(createReadStream(file));
     },
   );

@@ -92,6 +92,34 @@ export interface JobRunnerDeps {
   locks?: JobLocks;
   /** NLO-P4-1C: lock lease TTL in ms (default DEFAULT_LOCK_TTL_MS). */
   lockTtlMs?: number;
+  /** Step 5 (bridge): bundle repo for detecting bundle completion.
+   *  Optional so older test harnesses keep working. */
+  bundles?: {
+    findBundleByJobId(jobId: string): {
+      bundleId: string;
+      item: { id: string; bundleId: string; type: string; jobId: string | null; status: string };
+    } | null;
+    listItems(bundleId: string): {
+      id: string;
+      bundleId: string;
+      type: string;
+      jobId: string | null;
+      status: string;
+    }[];
+    get(bundleId: string): {
+      id: string;
+      status: string;
+      content: string;
+      language: string;
+      title: string | null;
+      metadata: string | null;
+      createdAt: string;
+      completedAt: string | null;
+    } | null;
+  };
+  /** Step 5 (bridge): webhook publisher for bundle.completed.
+   *  Optional so older test harnesses keep working. */
+  bundleWebhookPublish?: (eventType: string, jobId: string | null, payload: unknown) => void;
 }
 
 const sleepDefault = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -469,20 +497,80 @@ export class JobRunner {
    * Never throws — webhook emission must not break the runner.
    */
   private emitTerminal(jobId: string): void {
-    if (!this.d.webhooks) return;
     try {
-      const job = this.d.jobs.get(jobId);
-      if (!job) return;
-      const byStatus: Record<string, string> = {
-        SUCCEEDED: "job.succeeded",
-        FAILED: "job.failed",
-        CANCELLED: "job.cancelled",
-        NEEDS_ATTENTION: "job.needs_attention",
-      };
-      const ev = byStatus[job.status];
-      if (ev) this.d.webhooks.publish(jobId, ev);
+      if (this.d.webhooks) {
+        const job = this.d.jobs.get(jobId);
+        if (job) {
+          const byStatus: Record<string, string> = {
+            SUCCEEDED: "job.succeeded",
+            FAILED: "job.failed",
+            CANCELLED: "job.cancelled",
+            NEEDS_ATTENTION: "job.needs_attention",
+          };
+          const ev = byStatus[job.status];
+          if (ev) this.d.webhooks.publish(jobId, ev);
+        }
+      }
+      // Step 5 (bridge): check if this job is the last terminal item in a bundle.
+      this.maybeEmitBundleCompleted(jobId);
     } catch {
       /* never break the runner over webhook emission */
+    }
+  }
+
+  /**
+   * Step 5 (bridge): when a job reaches terminal state, check whether it
+   * belongs to a bundle and whether ALL items in that bundle are now terminal.
+   * If so, dispatch a single `bundle.completed` webhook event with a payload
+   * containing the bundle id, aggregate status, and per-item details.
+   */
+  private maybeEmitBundleCompleted(jobId: string): void {
+    if (!this.d.bundles || !this.d.bundleWebhookPublish) return;
+    try {
+      const found = this.d.bundles.findBundleByJobId(jobId);
+      if (!found) return;
+
+      const items = this.d.bundles.listItems(found.bundleId);
+      const allTerminal = items.every((i) => {
+        if (!i.jobId) return true;
+        const j = this.d.jobs.get(i.jobId);
+        return j && ["SUCCEEDED", "FAILED", "CANCELLED", "NEEDS_ATTENTION"].includes(j.status);
+      });
+      if (!allTerminal) return;
+
+      const bundle = this.d.bundles.get(found.bundleId);
+      if (!bundle) return;
+
+      const itemStatuses = items.map((i) => {
+        const j = i.jobId ? this.d.jobs.get(i.jobId) : null;
+        return {
+          itemId: i.id,
+          type: i.type,
+          jobId: i.jobId,
+          status: j ? j.status : i.status,
+        };
+      });
+
+      const allSucceeded = itemStatuses.every((i) => i.status === "SUCCEEDED");
+      const anyFailed = itemStatuses.some(
+        (i) => i.status === "FAILED" || i.status === "CANCELLED" || i.status === "NEEDS_ATTENTION",
+      );
+      const bundleStatus = allSucceeded ? "completed" : anyFailed ? "partial" : "failed";
+
+      const payload = {
+        event: "bundle.completed",
+        bundleId: found.bundleId,
+        status: bundleStatus,
+        items: itemStatuses,
+        language: bundle.language,
+        title: bundle.title,
+        metadata: bundle.metadata ? JSON.parse(bundle.metadata) : null,
+        occurredAt: new Date().toISOString(),
+      };
+
+      this.d.bundleWebhookPublish("bundle.completed", null, payload);
+    } catch {
+      /* never break the runner over bundle webhook emission */
     }
   }
 

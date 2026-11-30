@@ -129,6 +129,8 @@ function requiredScope(method: string, path: string): string {
   if (method === "GET" && path === "/capabilities") return "providers:read";
   // M09 (B-P3-1): the content template catalog is a meta read (mirrors /capabilities).
   if (method === "GET" && path === "/templates") return "meta:read";
+  // Step 5 (bridge): bundle prompt preview is a public meta read.
+  if (method === "GET" && path === "/bundle-prompts") return "meta:read";
   if (method === "GET") {
     if (path.startsWith("/artifacts/")) return "jobs:download";
     if (/^\/jobs\/[^/]+\/artifacts\/[^/]+$/.test(path)) return "jobs:download";
@@ -159,7 +161,12 @@ function hasScope(token: ApiTokenRow, scope: string): boolean {
 function isExempt(method: string, path: string): boolean {
   return (
     method === "GET" &&
-    (path === "/health" || path === "/health/ready" || path === "/openapi.json" || path === "/docs")
+    (path === "/health" ||
+      path === "/health/ready" ||
+      path === "/openapi.json" ||
+      path === "/docs" ||
+      // Step 5 (bridge): bundle prompt preview is publicly inspectable.
+      path === "/bundle-prompts")
   );
 }
 

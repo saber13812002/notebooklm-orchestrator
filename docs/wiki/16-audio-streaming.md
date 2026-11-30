@@ -24,6 +24,20 @@ the versioned surface and carries the `jobs:download` scope.
 - **Malformed `Range`** → `400`.
 - `404` unknown job/artifact/file; `403` artifact owned by another token.
 
+### `X-Relay-Host` header (Step 5)
+
+When `NLO_RELAY_BASE_URL` is configured, both the `200` and `206` responses
+include an **`x-relay-host`** response header carrying the public relay base
+URL:
+
+```
+x-relay-host: https://relay.example.com
+```
+
+This lets streaming clients (bots, media players, download managers) discover
+the public relay origin without a separate configuration step. The header is
+omitted when `NLO_RELAY_BASE_URL` is not set.
+
 Headers you'll see on a partial response:
 
 ```
@@ -33,6 +47,7 @@ Accept-Ranges: bytes
 Content-Range: bytes 4-7/16
 Content-Length: 4
 Content-Disposition: inline; filename="podcast.mp3"
+x-relay-host: https://relay.example.com
 ```
 
 ## HTTP Range support for media players
@@ -85,6 +100,27 @@ Bale/Telegram bot, and the bot sends it to the user. Bots do **not** talk to
 NLO directly — RAG holds the API token.
 
 `202` (not ready), `302` (ready), `404` (no item/artifact), `400` (bad type).
+
+### Public relay mode (`?public=1`)
+
+When `NLO_RELAY_BASE_URL` is set, appending `&public=1` returns **`200` JSON**
+instead of a `302` redirect, with the absolute download URL, size, and
+checksum:
+
+```json
+{
+  "url": "https://relay.example.com/api/v1/artifacts/art_1234/download",
+  "sizeBytes": 14515,
+  "sha256": "abcdef…"
+}
+```
+
+This is useful when the consuming bot cannot follow server-side redirects (e.g.
+Telegram's `sendAudio` wants a direct URL). Without `NLO_RELAY_BASE_URL`,
+`?public=1` is ignored and the normal `302` behavior applies.
+
+See [Bundle API — public relay](15-bundle-api.md#public-relay-mode-public1)
+for the full request/response spec.
 
 ## Code examples
 

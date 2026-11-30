@@ -488,9 +488,15 @@ now:
 | Endpoint                                         | Purpose                                  |
 | ------------------------------------------------ | ---------------------------------------- |
 | `POST /api/v1/bundles`                           | Create a bundle from RAG green-answers   |
-| `GET /api/v1/bundles/:bundleId`                  | Get bundle status + artifacts + bot-gate |
+| `GET /api/v1/bundles/:bundleId`                  | Get bundle status + artifacts + metadata |
 | `GET /api/v1/bundles/:bundleId/audio`            | Direct audio URL (302 → artifact)        |
 | `GET /api/jobs/:id/artifacts/:artifactId/stream` | HTTP Range streaming for media players   |
+
+### NEW endpoints (Step 5)
+
+| Endpoint                               | Purpose                                       | Scope (v1)           |
+| -------------------------------------- | --------------------------------------------- | -------------------- |
+| `GET /api/v1/bundle-prompts?language=` | Default prompts for all 5 item types (public) | `meta:read` (exempt) |
 
 ---
 
@@ -575,24 +581,28 @@ NotebookLM execution is **not** covered (see limitations below).
 All routes are registered under the **`/api/v1`** versioned group only (the
 legacy loopback `/api` surface does not expose bundles).
 
-| Endpoint                                             | Purpose                                       | Scope (v1)      |
-| ---------------------------------------------------- | --------------------------------------------- | --------------- |
-| `POST /api/v1/bundles`                               | Create a bundle (parent + child jobs)         | `jobs:write`    |
-| `GET  /api/v1/bundles/:id`                           | Bundle status + per-item status (+ artifacts) | `jobs:read`     |
-| `GET  /api/v1/bundles/:id/audio`                     | 302 → deep_dive audio artifact (202 if busy)  | `jobs:read`     |
-| `GET  /api/v1/bundles/:id/relay?type=`               | 302 → an item's artifact (202 if not ready)   | `jobs:read`     |
-| `GET  /api/v1/jobs/:id/artifacts/:artifactId/stream` | HTTP Range-capable streaming (200/206)        | `jobs:download` |
+| Endpoint                                             | Purpose                                      | Scope (v1)           |
+| ---------------------------------------------------- | -------------------------------------------- | -------------------- |
+| `POST /api/v1/bundles`                               | Create a bundle (parent + child jobs)        | `jobs:write`         |
+| `GET  /api/v1/bundles/:id`                           | Bundle status + per-item status (+ metadata) | `jobs:read`          |
+| `GET  /api/v1/bundles/:id/audio`                     | 302 → deep_dive audio artifact (202 if busy) | `jobs:read`          |
+| `GET  /api/v1/bundles/:id/relay?type=`               | 302 → an item's artifact (202 if not ready)  | `jobs:read`          |
+| `GET  /api/v1/jobs/:id/artifacts/:artifactId/stream` | HTTP Range-capable streaming (200/206)       | `jobs:download`      |
+| `GET  /api/v1/bundle-prompts?language=`              | Default prompts for all 5 item types         | `meta:read` (exempt) |
 
 ### I.2 `POST /api/v1/bundles` — request / response
 
 Request body (zod-validated):
 
-| Field      | Type           | Required | Notes                                         |
-| ---------- | -------------- | -------- | --------------------------------------------- |
-| `content`  | `string`       | yes      | min length 1 — the green-answer / source text |
-| `language` | `string`       | yes      | max 16; must match `^[a-z]{2}(-[a-z]{2,4})?$` |
-| `items`    | `string[]`     | no       | subset of the 5 types; default = all 5        |
-| `title`    | `string\|null` | no       | optional, max 200, used as a child-job prefix |
+| Field        | Type           | Required | Notes                                                                  |
+| ------------ | -------------- | -------- | ---------------------------------------------------------------------- |
+| `content`    | `string`       | yes      | min length 1 — the green-answer / source text                          |
+| `language`   | `string`       | yes      | max 16; must match `^[a-z]{2}(-[a-z]{2,4})?$`                          |
+| `items`      | `string[]`     | no       | subset of the 5 types; default = all 5                                 |
+| `title`      | `string\|null` | no       | optional, max 200, used as a child-job prefix                          |
+| `rag`        | `object`       | no       | RAG provenance (source, query, answer, citations)                      |
+| `botGate`    | `object`       | no       | Bot-gate metadata (bot, freeItems, requiresLogin, loginPrompt, botUrl) |
+| `webhookUrl` | `string\|null` | no       | per-request webhook URL (max 2048)                                     |
 
 The 5 valid `items` values (`BUNDLE_ITEM_TYPES`): `deep_dive`,
 `audio_summary`, `text_summary`, `blog_post`, `short_video`.
@@ -729,6 +739,20 @@ Responses: `202 {"status":"processing"}` (job not SUCCEEDED), `302` (ready),
 `404` (no item of that type / no artifact / unknown bundle), `400` (missing
 or invalid `type` query param).
 
+**`?public=1` (Step 5):** when `NLO_RELAY_BASE_URL` is set, appending
+`&public=1` returns **`200` JSON** instead of `302`:
+
+```json
+{
+  "url": "https://relay.example.com/api/v1/artifacts/art_1234/download",
+  "sizeBytes": 14515,
+  "sha256": "abcdef…"
+}
+```
+
+`url` is the absolute artifact download URL (relay base + canonical path).
+Without `NLO_RELAY_BASE_URL`, `?public=1` is ignored.
+
 ### I.6 `GET /api/v1/jobs/:id/artifacts/:artifactId/stream` — Range streaming
 
 A Range-capable streaming endpoint (registered in the same route module under
@@ -744,6 +768,10 @@ the jobs path, so it inherits the `/api/v1` auth/scope/audit group).
 - Malformed `Range` header → **`400`**.
 - `404` unknown job / artifact / missing file; `403` token-owned artifact not
   owned by the caller.
+
+**`x-relay-host` header (Step 5):** when `NLO_RELAY_BASE_URL` is configured,
+both `200` and `206` responses include `x-relay-host: <relay-base-url>` so
+streaming clients can discover the public relay origin.
 
 This is what media players (VLC, HTML5 `<audio>`), download managers, and
 chunking bots use to seek within a large audio file.
@@ -785,8 +813,11 @@ curl -X POST http://<host>/api/v1/tokens \
 
 ### I.8 Webhook notification model (how RAG is notified)
 
-The implemented webhook mechanism is **per-job**, not per-bundle. There is no
-`bundle.completed` event and no per-request `webhookUrl` field. Instead:
+The platform emits **per-job** webhooks (`job.created`, `job.running`,
+`job.succeeded`, `job.failed`, `job.cancelled`, `job.needs_attention`) **and**
+a **`bundle.completed`** event (Step 5).
+
+**Per-job webhooks:**
 
 1. Each bundle item is a **child job**. As a child job advances, the platform
    publishes `job.created`, `job.running`, `job.succeeded`, `job.failed`
@@ -795,12 +826,23 @@ The implemented webhook mechanism is **per-job**, not per-bundle. There is no
    `POST /api/v1/webhooks`, filtered to the events it cares about, e.g.
    `["job.succeeded","job.failed"]`, with an HMAC signing secret.
 3. When a child job succeeds, RAG receives a **`job.succeeded`** delivery.
-   To know which _bundle_ a job belongs to, RAG correlates by `jobId`: the
-   `POST /api/v1/bundles` response returns each item's `jobId`, and
-   `GET /api/v1/bundles/:id` lists items with their `jobId` + artifacts.
-4. RAG polls `GET /api/v1/bundles/:id` (or keys off the `job.succeeded`
-   events) until every item reports `completed`, then fetches artifacts via
-   the `/relay` (302) or the artifact `downloadUrl`.
+   To know which _bundle_ a job belongs to, RAG correlates by `jobId`.
+
+**`bundle.completed` webhook (Step 5):**
+
+When the **last** child job of a bundle reaches a terminal state, the platform
+publishes **`bundle.completed`** once to all endpoints subscribed to that
+event. The payload includes the bundle id, aggregate status (`completed` /
+`partial` / `failed`), per-item terminal status, language, title, and the
+stored `metadata` JSON (rag, botGate, webhookUrl).
+
+To receive it: register a webhook endpoint with `events` including
+`"bundle.completed"`.
+
+> **Per-request `webhookUrl`:** accepted in the `POST /api/v1/bundles` body
+> and stored in the bundle's `metadata` JSON. It is **informational** — the
+> caller can use it to know where they registered for notifications. Delivery
+> still goes through the admin-registered global webhook endpoints.
 
 **Webhook delivery headers (HMAC-SHA256):**
 
@@ -836,11 +878,14 @@ Delivery is outbox-style with exponential backoff (base 2s, ×2, cap 5 min,
 attempts exhausted → dead. Destinations must pass the fail-closed SSRF
 allowlist. **RAG must verify the HMAC signature** before processing.
 
-> **Design → implementation delta (§4.2/§4.4 webhook section):** the design
-> sketched a `bundle.completed` event with a `botGate` object and a
-> per-request `webhookUrl`. **None of that is implemented.** Webhooks are
-> per-job (`job.*` events) and endpoint registration is global (admin).
-> `botGate` metadata is **not** emitted by any implemented endpoint.
+> **Design → implementation alignment (Step 5):** the `bundle.completed`
+> event, `botGate` metadata, and per-request `webhookUrl` field are now
+> **implemented**. The `bundle.completed` webhook is dispatched once when all
+> bundle items reach terminal state; `botGate` and `rag` metadata are stored
+> in the bundle's `metadata` JSON column and returned in
+> `GET /api/v1/bundles/:id` and the `bundle.completed` payload. The
+> per-request `webhookUrl` is stored in metadata for the caller's reference;
+> delivery still uses the admin-registered global webhook endpoints.
 
 ### I.9 Error envelope
 
@@ -865,12 +910,17 @@ Codes actually used by the bundle/stream routes:
 
 ### I.10 Bot-gate metadata — implementation status
 
-**`botGate` is NOT implemented.** The design (§4.4) described a `botGate`
-object in bundle responses and webhooks. No implemented endpoint emits it.
-Bots that need a freemium gate must implement that policy on their side using
-the per-item `jobId`/`status`/`artifacts` returned by
-`GET /api/v1/bundles/:id`. Recorded here so the contract is honest about the
-gap; `botGate` remains a **planned** feature.
+**`botGate` is implemented (Step 5).** The `botGate` object is accepted in
+`POST /api/v1/bundles` and stored in the bundle's `metadata` JSON column. It
+is returned in `GET /api/v1/bundles/:id` under the `metadata` field and
+included in the `bundle.completed` webhook payload.
+
+Fields: `bot` (string, max 64), `freeItems` (int 0–100), `requiresLogin`
+(boolean), `loginPrompt` (string, max 500), `botUrl` (string, max 500).
+
+Bots consume this metadata to implement their freemium-gate policy on the
+client side. The NLO server does **not** enforce the gate — it only stores
+and relays the metadata.
 
 ### I.11 cURL examples (implemented)
 
@@ -927,11 +977,14 @@ curl -H "Authorization: Bearer <token>" -H "Range: bytes=0-1023" -o chunk.bin \
 
 ### I.12 Verification level (honest)
 
-- **Implemented + unit/integration/E2E tested (mock provider):** all five
-  endpoints, validation, auth (enforced/optional), 302/202/404/400/416 paths,
-  Range full + partial + suffix + unsatisfiable. See
+- **Implemented + unit/integration/E2E tested (mock provider):** all six
+  endpoints (incl. `GET /bundle-prompts`), validation, auth (enforced/optional),
+  302/202/404/400/416 paths, Range full + partial + suffix + unsatisfiable,
+  metadata (rag/botGate/webhookUrl), `?public=1` relay mode, `x-relay-host`
+  header, `bundle.completed` webhook. See
   [`apps/server/test/bundle-api.test.ts`](../../apps/server/test/bundle-api.test.ts)
-  and [`packages/shared/test/bundle-prompts.test.ts`](../../packages/shared/test/bundle-prompts.test.ts).
+  (33 tests) and
+  [`packages/shared/test/bundle-prompts.test.ts`](../../packages/shared/test/bundle-prompts.test.ts).
 - **NOT live-verified:** bundle → child-job → real NotebookLM execution was
   not run against a real provider in this step (accounts still disabled;
   xray egress crash blocks live egress). The mock provider proves the API

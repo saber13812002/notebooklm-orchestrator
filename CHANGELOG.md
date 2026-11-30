@@ -8,7 +8,7 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
-## [2026-11-30] — NLO Integration Delivery (Steps 1–4)
+## [2026-11-30] — NLO Integration Delivery (Steps 1–5)
 
 ### Done
 
@@ -22,42 +22,51 @@ only with a recorded live run; otherwise "planned".
 - **Step 3** (`cd0ac7a`): Bundle API (5 routes on `/api/v1`), HTTP Range
   audio streaming, default bundle prompts (5 item types). 1,302 lines
   across 10 files; 26 new tests. Mock-verified.
-- **Step 4** (this commit): Integration contract updated with "Implementation
+- **Step 4** (`ab9cb5d`): Integration contract updated with "Implementation
   (Step 3)" section (I.1–I.12); two new wiki pages created
   (`15-bundle-api.md`, `16-audio-streaming.md`); wiki TOC updated;
   pre-existing lint violation fixed (`TokenScope` type in
   `bundle-api.test.ts`); 14 files reformatted (prettier); full verification
   run. Final assurance report:
   `docs/reports/NLO-INTEGRATION-DELIVERY-FINAL.md`.
+- **Step 5** (this commit): Bridge design gaps from Step 2 — RAG provenance
+  metadata (`rag` field), `botGate` metadata, `bundle.completed` webhook
+  (dispatched once when all items terminal), per-request `webhookUrl`,
+  `GET /api/v1/bundle-prompts` (public, exempt from auth), `?public=1` relay
+  mode (200 JSON instead of 302), `X-Relay-Host` hint header on `/stream`.
+  Additive migration `0010_bundles_metadata.sql`. 18 new tests (33 total in
+  `bundle-api.test.ts`). Docs updated (wiki 15/16, contract I.1–I.12,
+  WIKIJS_PUBLICATION_READY). Report:
+  `docs/reports/NLO-STEP5-BRIDGE-DESIGN-IMPL.md`.
 
-### New API surface (Step 3)
+### New API surface (Steps 3 + 5)
 
-| Method | Path                                            | Scope           |
-| ------ | ----------------------------------------------- | --------------- |
-| POST   | `/api/v1/bundles`                               | `jobs:write`    |
-| GET    | `/api/v1/bundles/:id`                           | `jobs:read`     |
-| GET    | `/api/v1/bundles/:id/audio`                     | `jobs:read`     |
-| GET    | `/api/v1/bundles/:id/relay?type=`               | `jobs:read`     |
-| GET    | `/api/v1/jobs/:id/artifacts/:artifactId/stream` | `jobs:download` |
+| Method | Path                                            | Scope                |
+| ------ | ----------------------------------------------- | -------------------- |
+| POST   | `/api/v1/bundles`                               | `jobs:write`         |
+| GET    | `/api/v1/bundles/:id`                           | `jobs:read`          |
+| GET    | `/api/v1/bundles/:id/audio`                     | `jobs:read`          |
+| GET    | `/api/v1/bundles/:id/relay?type=`               | `jobs:read`          |
+| GET    | `/api/v1/jobs/:id/artifacts/:artifactId/stream` | `jobs:download`      |
+| GET    | `/api/v1/bundle-prompts?language=`              | `meta:read` (exempt) |
 
-### Verified
+### Verified (Step 5)
 
 - `npm run typecheck` ✅
-- `npm run lint` ✅ (after `TokenScope` fix in `bundle-api.test.ts`)
-- `npm run format:check` ✅ (after prettier --write on 14 files)
+- `npm run lint` ✅
+- `npm run format:check` ✅
 - `npm run build` ✅
-- `npm test` — **692/692** (159 shared + 503 server + 30 web)
+- `npm test` — **705/705** (159 shared + 516 server + 30 web)
 
 ### Notes
 
-- **LIVE NOT VERIFIED.** All Step 3 product code is mock-tested. No real
+- **LIVE NOT VERIFIED.** All Step 3+5 product code is mock-tested. No real
   NotebookLM job was executed. FFmpeg transcode verified locally only.
-- Bot-gate metadata and `bundle.completed` webhook event from the Step 2
-  design were **not implemented** — documented as honest gaps in the final
-  report (§7).
-- Branch `nlo-integration-delivery` is 4 commits ahead of main, not merged
-  (owner-gated), pushed to origin.
-- No production deploy. No merge to main.
+- Bot-gate metadata, `bundle.completed` webhook, and per-request `webhookUrl`
+  from the Step 2 design are now **implemented** (Step 5).
+- Branch `nlo-integration-delivery` is 5 commits ahead of main, not merged
+  (owner-gated), not pushed.
+- No production deploy. No merge to main. No push.
 
 ## [2026-11-30] — Step 2: Production Deploy Runbook + External Service Integration Contracts
 

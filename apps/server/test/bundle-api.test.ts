@@ -488,3 +488,380 @@ describe("GET /api/v1/jobs/:id/artifacts/:artifactId/stream", () => {
     expect(res.statusCode).toBe(404);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Step 5 (bridge) tests
+// ---------------------------------------------------------------------------
+
+describe("Step 5: POST /api/v1/bundles with metadata (rag, botGate, webhookUrl)", () => {
+  beforeEach(async () => {
+    running = await startApp({});
+  });
+
+  it("stores and returns rag metadata", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "Test content",
+        language: "en",
+        items: ["text_summary"],
+        rag: {
+          source: "radio-rag",
+          query: "What is quantum computing?",
+          answer: "Quantum computing uses qubits...",
+          citations: ["https://example.com/1"],
+        },
+      }),
+    });
+    expect(res.statusCode).toBe(201);
+    const bundleId = (res.json() as { bundleId: string }).bundleId;
+
+    const get = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}`,
+    });
+    expect(get.statusCode).toBe(200);
+    const body = get.json() as { metadata?: Record<string, unknown> };
+    expect(body.metadata).toBeDefined();
+    expect(body.metadata!.rag).toEqual({
+      source: "radio-rag",
+      query: "What is quantum computing?",
+      answer: "Quantum computing uses qubits...",
+      citations: ["https://example.com/1"],
+    });
+  });
+
+  it("stores and returns botGate metadata", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "Test content",
+        language: "fa",
+        items: ["deep_dive"],
+        botGate: {
+          bot: "bale",
+          freeItems: 3,
+          requiresLogin: true,
+          loginPrompt: "ورود برای ادامه لازم است",
+        },
+      }),
+    });
+    expect(res.statusCode).toBe(201);
+    const bundleId = (res.json() as { bundleId: string }).bundleId;
+
+    const get = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}`,
+    });
+    expect(get.statusCode).toBe(200);
+    const body = get.json() as { metadata?: Record<string, unknown> };
+    expect(body.metadata).toBeDefined();
+    expect(body.metadata!.botGate).toEqual({
+      bot: "bale",
+      freeItems: 3,
+      requiresLogin: true,
+      loginPrompt: "ورود برای ادامه لازم است",
+    });
+  });
+
+  it("stores and returns webhookUrl in metadata", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "Test content",
+        language: "en",
+        items: ["text_summary"],
+        webhookUrl: "https://example.com/webhook",
+      }),
+    });
+    expect(res.statusCode).toBe(201);
+    const bundleId = (res.json() as { bundleId: string }).bundleId;
+
+    const get = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}`,
+    });
+    const body = get.json() as { metadata?: Record<string, unknown> };
+    expect(body.metadata).toBeDefined();
+    expect(body.metadata!.webhookUrl).toBe("https://example.com/webhook");
+  });
+
+  it("does not return metadata when no metadata fields provided", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({ content: "Test content", language: "en", items: ["text_summary"] }),
+    });
+    expect(res.statusCode).toBe(201);
+    const bundleId = (res.json() as { bundleId: string }).bundleId;
+
+    const get = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}`,
+    });
+    const body = get.json() as { metadata?: Record<string, unknown> };
+    expect(body.metadata).toBeUndefined();
+  });
+
+  it("rejects invalid webhookUrl with 400", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "Test content",
+        language: "en",
+        webhookUrl: "not-a-url",
+      }),
+    });
+    expect(res.statusCode).toBe(400);
+  });
+});
+
+describe("Step 5: GET /api/v1/bundle-prompts", () => {
+  beforeEach(async () => {
+    running = await startApp({});
+  });
+
+  it("returns all 5 default prompts (no auth required)", async () => {
+    const res = await running!.app.inject({
+      method: "GET",
+      url: "/api/v1/bundle-prompts",
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as {
+      language: string;
+      prompts: { type: string; description: string; prompt: string }[];
+    };
+    expect(body.language).toBe("fa");
+    expect(body.prompts).toHaveLength(5);
+    const types = body.prompts.map((p) => p.type).sort();
+    expect(types).toEqual([
+      "audio_summary",
+      "blog_post",
+      "deep_dive",
+      "short_video",
+      "text_summary",
+    ]);
+    for (const p of body.prompts) {
+      expect(p.description).toBeTruthy();
+      expect(p.prompt).toContain("[content]");
+    }
+  });
+
+  it("accepts language query param", async () => {
+    const res = await running!.app.inject({
+      method: "GET",
+      url: "/api/v1/bundle-prompts?language=en",
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { language: string; prompts: { prompt: string }[] };
+    expect(body.language).toBe("en");
+    for (const p of body.prompts) {
+      expect(p.prompt).toContain("Language: en");
+    }
+  });
+
+  it("is exempt from auth when apiAuthEnforced is true", async () => {
+    const app = await startApp({ NLO_API_AUTH: "true" });
+    running = app;
+    const res = await running!.app.inject({
+      method: "GET",
+      url: "/api/v1/bundle-prompts",
+    });
+    expect(res.statusCode).toBe(200);
+  });
+});
+
+describe("Step 5: GET /api/v1/bundles/:id/relay?type=...&public=1", () => {
+  it("returns 200 JSON with public URL when ?public=1 and relayBaseUrl is set", async () => {
+    running = await startApp({ NLO_RELAY_BASE_URL: "https://rag.ai.ismc.ir" });
+    const created = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({ content: "Test content", language: "en", items: ["text_summary"] }),
+    });
+    const bundleId = (created.json() as { bundleId: string }).bundleId;
+    const body = created.json() as { items: { jobId: string }[] };
+    const jobId = body.items[0]!.jobId;
+
+    // Simulate success + artifact.
+    running!.ctx.jobs.setStatus(jobId, "VALIDATING");
+    running!.ctx.jobs.setStatus(jobId, "QUEUED");
+    running!.ctx.jobs.setStatus(jobId, "WAITING_FOR_ACCOUNT");
+    running!.ctx.jobs.setStatus(jobId, "WAITING_FOR_PROXY");
+    running!.ctx.jobs.setStatus(jobId, "RUNNING");
+    running!.ctx.jobs.setStatus(jobId, "SUCCEEDED");
+    const jobsDir = path.join(running!.ctx.config.dataDir, "jobs", jobId, "output");
+    mkdirSync(jobsDir, { recursive: true });
+    writeFileSync(path.join(jobsDir, "summary.txt"), Buffer.from("test summary"));
+    const artId = running!.ctx.artifacts.create({
+      jobId,
+      filename: "summary.txt",
+      mediaType: "text/plain",
+      size: 12,
+      source: "application",
+      storageKey: "output/summary.txt",
+    });
+
+    const res = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}/relay?type=text_summary&public=1`,
+    });
+    expect(res.statusCode).toBe(200);
+    const r = res.json() as { url: string; sizeBytes: number; sha256: string | null };
+    expect(r.url).toBe(`https://rag.ai.ismc.ir/api/v1/artifacts/${artId}/download`);
+    expect(r.sizeBytes).toBe(12);
+  });
+
+  it("returns 302 (not 200) when ?public=1 but relayBaseUrl is not set", async () => {
+    running = await startApp({});
+    const created = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({ content: "Test content", language: "en", items: ["text_summary"] }),
+    });
+    const bundleId = (created.json() as { bundleId: string }).bundleId;
+    const body = created.json() as { items: { jobId: string }[] };
+    const jobId = body.items[0]!.jobId;
+
+    running!.ctx.jobs.setStatus(jobId, "VALIDATING");
+    running!.ctx.jobs.setStatus(jobId, "QUEUED");
+    running!.ctx.jobs.setStatus(jobId, "WAITING_FOR_ACCOUNT");
+    running!.ctx.jobs.setStatus(jobId, "WAITING_FOR_PROXY");
+    running!.ctx.jobs.setStatus(jobId, "RUNNING");
+    running!.ctx.jobs.setStatus(jobId, "SUCCEEDED");
+    const jobsDir = path.join(running!.ctx.config.dataDir, "jobs", jobId, "output");
+    mkdirSync(jobsDir, { recursive: true });
+    writeFileSync(path.join(jobsDir, "summary.txt"), Buffer.from("test summary"));
+    running!.ctx.artifacts.create({
+      jobId,
+      filename: "summary.txt",
+      mediaType: "text/plain",
+      size: 12,
+      source: "application",
+      storageKey: "output/summary.txt",
+    });
+
+    const res = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}/relay?type=text_summary&public=1`,
+    });
+    // No relayBaseUrl → falls through to the normal 302 redirect.
+    expect(res.statusCode).toBe(302);
+  });
+});
+
+describe("Step 5: X-Relay-Host header on /stream", () => {
+  it("includes X-Relay-Host when NLO_RELAY_BASE_URL is set", async () => {
+    running = await startApp({ NLO_RELAY_BASE_URL: "https://rag.ai.ismc.ir" });
+    const job = running!.ctx.jobs.create({
+      input: {
+        prompt: "test",
+        inputType: "text",
+        text: { sha256: "x", sizeBytes: 1, charCount: 1, language: null },
+        audio: { originalName: "", mediaType: "", size: 0, sha256: "", providerConfirmed: false },
+        preferredAccountId: null,
+        preferredNodeId: null,
+      },
+      configSnapshot: { provider: "mock" },
+    });
+    const jobsDir = path.join(running!.ctx.config.dataDir, "jobs", job.id, "output");
+    mkdirSync(jobsDir, { recursive: true });
+    writeFileSync(path.join(jobsDir, "test.mp3"), Buffer.from("0123456789abcdef"));
+    const artId = running!.ctx.artifacts.create({
+      jobId: job.id,
+      filename: "test.mp3",
+      mediaType: "audio/mpeg",
+      size: 16,
+      source: "application",
+      storageKey: "output/test.mp3",
+      codec: "mp3",
+    });
+
+    const res = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/jobs/${job.id}/artifacts/${artId}/stream`,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["x-relay-host"]).toBe("https://rag.ai.ismc.ir");
+  });
+
+  it("includes X-Relay-Host on 206 Range responses", async () => {
+    running = await startApp({ NLO_RELAY_BASE_URL: "https://relay.example.com" });
+    const job = running!.ctx.jobs.create({
+      input: {
+        prompt: "test",
+        inputType: "text",
+        text: { sha256: "x", sizeBytes: 1, charCount: 1, language: null },
+        audio: { originalName: "", mediaType: "", size: 0, sha256: "", providerConfirmed: false },
+        preferredAccountId: null,
+        preferredNodeId: null,
+      },
+      configSnapshot: { provider: "mock" },
+    });
+    const jobsDir = path.join(running!.ctx.config.dataDir, "jobs", job.id, "output");
+    mkdirSync(jobsDir, { recursive: true });
+    writeFileSync(path.join(jobsDir, "test.mp3"), Buffer.from("0123456789abcdef"));
+    const artId = running!.ctx.artifacts.create({
+      jobId: job.id,
+      filename: "test.mp3",
+      mediaType: "audio/mpeg",
+      size: 16,
+      source: "application",
+      storageKey: "output/test.mp3",
+      codec: "mp3",
+    });
+
+    const res = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/jobs/${job.id}/artifacts/${artId}/stream`,
+      headers: { range: "bytes=4-7" },
+    });
+    expect(res.statusCode).toBe(206);
+    expect(res.headers["x-relay-host"]).toBe("https://relay.example.com");
+  });
+
+  it("omits X-Relay-Host when NLO_RELAY_BASE_URL is not set", async () => {
+    running = await startApp({});
+    const job = running!.ctx.jobs.create({
+      input: {
+        prompt: "test",
+        inputType: "text",
+        text: { sha256: "x", sizeBytes: 1, charCount: 1, language: null },
+        audio: { originalName: "", mediaType: "", size: 0, sha256: "", providerConfirmed: false },
+        preferredAccountId: null,
+        preferredNodeId: null,
+      },
+      configSnapshot: { provider: "mock" },
+    });
+    const jobsDir = path.join(running!.ctx.config.dataDir, "jobs", job.id, "output");
+    mkdirSync(jobsDir, { recursive: true });
+    writeFileSync(path.join(jobsDir, "test.mp3"), Buffer.from("0123456789abcdef"));
+    const artId = running!.ctx.artifacts.create({
+      jobId: job.id,
+      filename: "test.mp3",
+      mediaType: "audio/mpeg",
+      size: 16,
+      source: "application",
+      storageKey: "output/test.mp3",
+      codec: "mp3",
+    });
+
+    const res = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/jobs/${job.id}/artifacts/${artId}/stream`,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["x-relay-host"]).toBeUndefined();
+  });
+});

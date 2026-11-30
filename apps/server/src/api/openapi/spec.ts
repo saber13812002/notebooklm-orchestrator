@@ -931,6 +931,48 @@ export function buildOpenApiDocument(ctx: AppContext): Record<string, unknown> {
           },
         },
       },
+      "/bundle-prompts": {
+        get: {
+          tags: ["bundles"],
+          summary:
+            "List the default prompts for all 5 bundle item types (public, no auth required).",
+          parameters: [
+            {
+              name: "language",
+              in: "query",
+              required: false,
+              schema: { type: "string", default: "fa" },
+              description: "Language code used in the prompt templates.",
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Array of prompt templates, one per bundle item type.",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      language: { type: "string" },
+                      prompts: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            type: { type: "string" },
+                            description: { type: "string" },
+                            prompt: { type: "string" },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
       "/jobs/{id}/artifacts/{artifactId}/stream": {
         get: {
           tags: ["bundles"],

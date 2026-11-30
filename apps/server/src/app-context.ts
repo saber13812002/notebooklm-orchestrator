@@ -76,6 +76,12 @@ export interface WebhookServices {
   dispatcher: WebhookDispatcher;
   /** Enqueue deliveries for a job event. Never throws. */
   publish(jobId: string, eventType: string): number;
+  /**
+   * Step 5 (bridge): enqueue a custom payload to all enabled endpoints
+   * matching the event type. Used for bundle.completed and other
+   * non-job-scoped events. Never throws.
+   */
+  publishCustom(eventType: string, jobId: string | null, payload: unknown): number;
 }
 
 export function createAppContext(config: AppConfig = loadConfig()): AppContext {
@@ -131,6 +137,17 @@ export function createAppContext(config: AppConfig = loadConfig()): AppContext {
     deliveries: webhookDeliveries,
     dispatcher: webhookDispatcher,
     publish: (jobId, eventType) => webhookDispatcher.publish(jobId, eventType),
+    // Step 5 (bridge): custom payload publishing (bundle.completed, etc.).
+    publishCustom: (eventType, jobId, payload) => {
+      let n = 0;
+      for (const ep of webhookEndpoints.list()) {
+        if (!ep.enabled) continue;
+        if (ep.events.length > 0 && !ep.events.includes(eventType)) continue;
+        webhookDeliveries.enqueue({ endpointId: ep.id, jobId, eventType, payload });
+        n++;
+      }
+      return n;
+    },
   };
 
   mkdirSync(paths.sessionsDir, { recursive: true, mode: 0o700 });
@@ -254,6 +271,11 @@ export function createAppContext(config: AppConfig = loadConfig()): AppContext {
     ffmpegBin: config.ffmpegBin || undefined,
     mp3TargetKbps: config.mp3TargetKbps,
     webhooks: { publish: (jobId, ev) => webhooks.publish(jobId, ev) },
+    // Step 5 (bridge): bundle completion detection.
+    bundles,
+    bundleWebhookPublish: (ev, jobId, payload) => {
+      webhooks.publishCustom(ev, jobId, payload);
+    },
     // NLO-P4-1C: settle-once locks. The boot sweep below clears the previous
     // run's locks, so this instance can claim recovered jobs.
     locks: lock,

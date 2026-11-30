@@ -41,12 +41,15 @@ way to override the short-video prompt via the API — keep the request minimal.
 
 `POST /api/v1/bundles`
 
-| Field      | Type           | Required | Notes                                                            |
-| ---------- | -------------- | -------- | ---------------------------------------------------------------- |
-| `content`  | `string`       | yes      | min length 1 — the source text / green-answer                    |
-| `language` | `string`       | yes      | must match `^[a-z]{2}(-[a-z]{2,4})?$` (e.g. `en`, `fa`, `fa-IR`) |
-| `items`    | `string[]`     | no       | subset of the 5 types; default = all 5                           |
-| `title`    | `string\|null` | no       | optional prefix for child-job titles (max 200)                   |
+| Field        | Type           | Required | Notes                                                            |
+| ------------ | -------------- | -------- | ---------------------------------------------------------------- |
+| `content`    | `string`       | yes      | min length 1 — the source text / green-answer                    |
+| `language`   | `string`       | yes      | must match `^[a-z]{2}(-[a-z]{2,4})?$` (e.g. `en`, `fa`, `fa-IR`) |
+| `items`      | `string[]`     | no       | subset of the 5 types; default = all 5                           |
+| `title`      | `string\|null` | no       | optional prefix for child-job titles (max 200)                   |
+| `rag`        | `object`       | no       | optional RAG provenance metadata (see below)                     |
+| `botGate`    | `object`       | no       | optional bot-gate metadata (see below)                           |
+| `webhookUrl` | `string\|null` | no       | optional per-request webhook URL (max 2048, valid URL)           |
 
 ```bash
 # All 5 items (default)
@@ -60,7 +63,61 @@ curl -X POST http://<host>/api/v1/bundles \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{"content":"What is RAG?","language":"fa","items":["deep_dive","text_summary"],"title":"RAG 101"}'
+
+# With RAG provenance + bot-gate metadata
+curl -X POST http://<host>/api/v1/bundles \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "content":"RAG retrieves and grounds answers in external documents.",
+    "language":"en",
+    "items":["deep_dive","audio_summary"],
+    "rag":{
+      "source":"rag.ai.ismc.ir",
+      "query":"What is RAG?",
+      "answer":"RAG combines retrieval with generation…",
+      "citations":["doc-42","doc-17"]
+    },
+    "botGate":{
+      "bot":"@ismc_rag_bot",
+      "freeItems":2,
+      "requiresLogin":true,
+      "loginPrompt":"Log in to unlock all content types",
+      "botUrl":"https://t.me/ismc_rag_bot"
+    },
+    "webhookUrl":"https://rag.ai.ismc.ir/webhooks/nlo"
+  }'
 ```
+
+### Optional metadata fields
+
+**`rag`** — provenance metadata from the calling RAG service:
+
+| Sub-field   | Type       | Max   | Notes                               |
+| ----------- | ---------- | ----- | ----------------------------------- |
+| `source`    | `string`   | 200   | origin service identifier           |
+| `query`     | `string`   | 5000  | the user's original question        |
+| `answer`    | `string`   | 50000 | the green-answer text               |
+| `citations` | `string[]` | 20    | citation identifiers (max 500 each) |
+
+**`botGate`** — freemium-gate metadata for the downstream bot:
+
+| Sub-field       | Type      | Max | Notes                            |
+| --------------- | --------- | --- | -------------------------------- |
+| `bot`           | `string`  | 64  | bot identifier (e.g. `@my_bot`)  |
+| `freeItems`     | `number`  | 100 | how many items are free          |
+| `requiresLogin` | `boolean` | —   | whether the bot requires login   |
+| `loginPrompt`   | `string`  | 500 | prompt shown to logged-out users |
+| `botUrl`        | `string`  | 500 | bot deep-link URL                |
+
+**`webhookUrl`** — a per-request webhook destination URL (max 2048). Stored
+in the bundle's `metadata` JSON and included in the `bundle.completed`
+payload. The global admin-registered webhook endpoints remain the primary
+delivery mechanism; this field is informational for the caller.
+
+All metadata is persisted as a JSON string in the `bundles.metadata` column
+(migration `0010_bundles_metadata.sql`) and returned verbatim in
+`GET /api/v1/bundles/:id` under the `metadata` field.
 
 **Response (201):**
 
@@ -150,9 +207,23 @@ curl http://<host>/api/v1/bundles/b_a1b2c3d4e5f60718293a4b5c6d7e8f90 \
       "status": "queued"
     }
   ],
+  "metadata": {
+    "rag": {
+      "source": "rag.ai.ismc.ir",
+      "query": "What is RAG?"
+    },
+    "botGate": {
+      "bot": "@ismc_rag_bot",
+      "freeItems": 2
+    },
+    "webhookUrl": "https://rag.ai.ismc.ir/webhooks/nlo"
+  },
   "createdAt": "2026-11-30 06:00:00"
 }
 ```
+
+The `metadata` field is **omitted** when no metadata was provided at creation
+time (the `bundles.metadata` column is `NULL`).
 
 - Per-item `status`: `queued` → `processing` → `completed` / `failed`.
 - `artifacts` appears on an item **only after its job is `SUCCEEDED`**.
@@ -197,11 +268,49 @@ For `deep_dive`/`audio_summary` the server picks an **audio** artifact
 > Bots should not hit NLO directly — the RAG service relays these URLs. The
 > RAG service holds the API token.
 
+#### Public relay mode (`?public=1`)
+
+When `NLO_RELAY_BASE_URL` is configured (the public-facing base URL for the
+relay), appending `&public=1` to the relay URL returns a **`200` JSON**
+payload instead of a `302` redirect:
+
+```bash
+curl "http://<host>/api/v1/bundles/b_a1b2c3d4e5f60718293a4b5c6d7e8f90/relay?type=deep_dive&public=1" \
+  -H "Authorization: Bearer <token>"
+```
+
+**Response (200):**
+
+```json
+{
+  "url": "https://relay.example.com/api/v1/artifacts/art_1234/download",
+  "sizeBytes": 14515,
+  "sha256": "abcdef…"
+}
+```
+
+- `url` — the **absolute** artifact download URL (constructed from
+  `NLO_RELAY_BASE_URL` + the canonical download path), suitable for passing
+  to a bot or external consumer that cannot follow server-side 302 redirects.
+- `sizeBytes` / `sha256` — artifact metadata for display and integrity
+  verification.
+
+If `NLO_RELAY_BASE_URL` is **not** set, `?public=1` is ignored and the
+endpoint falls through to the normal `302` behavior.
+
+> **`X-Relay-Host` header:** when `NLO_RELAY_BASE_URL` is configured, the
+> `/stream` endpoint also emits an `x-relay-host` response header carrying the
+> relay base URL, so streaming clients can discover the public relay origin
+> without a second round-trip.
+
 ## Webhook notification
 
 The platform emits **per-job** webhooks (`job.created`, `job.running`,
-`job.succeeded`, `job.failed`, `job.cancelled`, `job.needs_attention`). There
-is no `bundle.completed` event. To know a bundle is done:
+`job.succeeded`, `job.failed`, `job.cancelled`, `job.needs_attention`) **and**
+a **`bundle.completed`** event dispatched once when **all** bundle items have
+reached a terminal state.
+
+### Per-job webhooks (unchanged)
 
 1. Register a webhook endpoint (admin) filtered to `["job.succeeded","job.failed"]`.
 2. On each `job.succeeded`, match the payload's `jobId` to the `jobId`s in your
@@ -209,8 +318,82 @@ is no `bundle.completed` event. To know a bundle is done:
 3. When all of the bundle's `jobId`s have reported success, the bundle is done —
    then fetch via `/relay` (302) or each item's `downloadUrl`.
 
+### `bundle.completed` webhook (Step 5)
+
+When the **last** child job of a bundle reaches a terminal state
+(`SUCCEEDED` / `FAILED` / `CANCELLED` / `NEEDS_ATTENTION`), the platform
+publishes a **`bundle.completed`** event to all webhook endpoints that
+subscribe to it.
+
+**Payload:**
+
+```json
+{
+  "event": "bundle.completed",
+  "bundleId": "b_a1b2c3d4e5f60718293a4b5c6d7e8f90",
+  "status": "completed",
+  "language": "en",
+  "title": "RAG 101",
+  "metadata": {
+    "rag": { "source": "rag.ai.ismc.ir", "query": "What is RAG?" },
+    "botGate": { "bot": "@ismc_rag_bot", "freeItems": 2 },
+    "webhookUrl": "https://rag.ai.ismc.ir/webhooks/nlo"
+  },
+  "items": [
+    { "itemId": "bi_a1b2...", "type": "deep_dive", "jobId": "j_a1b2...", "status": "SUCCEEDED" },
+    { "itemId": "bi_c3d4...", "type": "audio_summary", "jobId": "j_c3d4...", "status": "SUCCEEDED" }
+  ],
+  "occurredAt": "2026-11-30T06:05:00.000Z"
+}
+```
+
+- `status` — aggregate: `completed` (all succeeded), `partial` (some
+  succeeded, some failed), `failed` (all failed).
+- `metadata` — the bundle's stored metadata JSON (`rag`, `botGate`,
+  `webhookUrl`), or `null` if none was provided.
+- `items` — per-item terminal status.
+
+**To receive it:** register a webhook endpoint (admin) with
+`events` including `"bundle.completed"`. The event is dispatched **once**
+per bundle (idempotent — the terminal-state check gates re-emission).
+
 Deliveries are HMAC-SHA256 signed (`x-nlo-signature: t=<unix>,v1=…`); verify
 the signature before processing.
+
+## Default prompts (public endpoint)
+
+`GET /api/v1/bundle-prompts?language=<lang>`
+
+Returns the **deterministic default prompts** for all 5 item types, rendered
+for the requested language. This endpoint is **exempt from auth** (no token
+required) so that external services and documentation tools can preview the
+prompts without credentials.
+
+```bash
+curl "http://<host>/api/v1/bundle-prompts?language=fa"
+```
+
+**Response (200):**
+
+```json
+{
+  "language": "fa",
+  "prompts": [
+    { "type": "deep_dive", "description": "Podcast-style deep-dive conversation", "prompt": "…" },
+    { "type": "audio_summary", "description": "Concise audio summary", "prompt": "…" },
+    { "type": "text_summary", "description": "Comprehensive text summary", "prompt": "…" },
+    { "type": "blog_post", "description": "SEO-friendly blog post", "prompt": "…" },
+    { "type": "short_video", "description": "Short video script", "prompt": "…" }
+  ]
+}
+```
+
+- `language` — the language code used for rendering (defaults to `fa`).
+- `prompts` — one entry per item type, with the prompt template with the
+  `[content]` placeholder intact (the server substitutes the actual content
+  at job creation time).
+
+Scope: `meta:read` (exempt — no token required).
 
 ## Error handling
 
@@ -235,6 +418,8 @@ tokens:
 
 - `POST /api/v1/bundles` → scope `jobs:write`
 - `GET /api/v1/bundles/:id`, `/audio`, `/relay` → scope `jobs:read`
+- `GET /api/v1/bundle-prompts` → scope `meta:read` (**exempt** — no token
+  required)
 
 With `NLO_API_AUTH=1` a valid token is **required**; by default (loopback) it
 is optional. See [API Authentication](08-api-authentication.md).
@@ -245,11 +430,11 @@ is optional. See [API Authentication](08-api-authentication.md).
   default 120/min, `NLO_API_RATE_LIMIT_MAX` / `NLO_API_RATE_LIMIT_WINDOW_MS`) →
   `429` when exceeded. A chatty bundle consumer cannot starve the loopback UI
   because it is on top of the global per-IP limit.
-- **No per-request `webhookUrl`**: webhook destinations are registered
-  globally (admin) and pass the SSRF allowlist.
-- **`botGate` metadata is not implemented** — the design doc's freemium-gate
-  object is a planned feature; implement gating on the bot side using the
-  per-item `status`/`artifacts`.
+- **`bundle.completed` webhook** is dispatched once per bundle when all items
+  reach terminal state. Register a webhook endpoint with
+  `events: ["bundle.completed"]` to receive it.
+- **`?public=1` relay mode** requires `NLO_RELAY_BASE_URL` to be set; without
+  it the parameter is ignored and the normal 302 behavior applies.
 - **Honesty:** these endpoints are integration-tested with the **mock
   provider**. Real NotebookLM generation (accounts enabled, live egress) is a
   separate, live-verified step.

@@ -18,6 +18,8 @@ export interface BundleRow {
   content: string;
   language: string;
   title: string | null;
+  /** Step 5 (bridge): JSON metadata (rag, botGate, webhookUrl). */
+  metadata: string | null;
   createdAt: string;
   completedAt: string | null;
 }
@@ -42,15 +44,20 @@ export class BundlesRepo {
     return `bi_${randomBytes(8).toString("hex")}`;
   }
 
-  create(input: { content: string; language: string; title?: string | null }): BundleRow {
+  create(input: {
+    content: string;
+    language: string;
+    title?: string | null;
+    metadata?: string | null;
+  }): BundleRow {
     const id = this.newBundleId();
     const now = this.db.now();
     this.db.raw
       .prepare(
-        `INSERT INTO bundles (id, status, content, language, title, created_at)
-         VALUES (?, 'created', ?, ?, ?, ?)`,
+        `INSERT INTO bundles (id, status, content, language, title, metadata, created_at)
+         VALUES (?, 'created', ?, ?, ?, ?, ?)`,
       )
-      .run(id, input.content, input.language, input.title ?? null, now);
+      .run(id, input.content, input.language, input.title ?? null, input.metadata ?? null, now);
     return this.get(id)!;
   }
 
@@ -115,6 +122,19 @@ export class BundlesRepo {
     return row ? this.mapItem(row) : null;
   }
 
+  /**
+   * Step 5 (bridge): find the bundle that contains a given job id
+   * (via bundle_items.job_id). Used to dispatch bundle.completed when
+   * the last item reaches terminal state.
+   */
+  findBundleByJobId(jobId: string): { bundleId: string; item: BundleItemRow } | null {
+    const row = this.db.raw
+      .prepare("SELECT * FROM bundle_items WHERE job_id = ? LIMIT 1")
+      .get(jobId) as Record<string, unknown> | undefined;
+    if (!row) return null;
+    return { bundleId: String(row.bundle_id), item: this.mapItem(row) };
+  }
+
   private mapBundle(row: Record<string, unknown>): BundleRow {
     return {
       id: String(row.id),
@@ -122,6 +142,7 @@ export class BundlesRepo {
       content: String(row.content),
       language: String(row.language),
       title: row.title == null ? null : String(row.title),
+      metadata: row.metadata == null ? null : String(row.metadata),
       createdAt: String(row.created_at),
       completedAt: row.completed_at == null ? null : String(row.completed_at),
     };
