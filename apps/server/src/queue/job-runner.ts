@@ -557,6 +557,11 @@ export class JobRunner {
       );
       const bundleStatus = allSucceeded ? "completed" : anyFailed ? "partial" : "failed";
 
+      // Step 7 (contract alignment): use `completedAt` per
+      // EXTERNAL_SERVICE_CONTRACT §I.8: payload is
+      // {bundleId, status, items[], completedAt} + metadata.
+      const completedAt = bundle.completedAt ?? new Date().toISOString();
+
       const payload = {
         event: "bundle.completed",
         bundleId: found.bundleId,
@@ -565,7 +570,7 @@ export class JobRunner {
         language: bundle.language,
         title: bundle.title,
         metadata: bundle.metadata ? JSON.parse(bundle.metadata) : null,
-        occurredAt: new Date().toISOString(),
+        completedAt,
       };
 
       this.d.bundleWebhookPublish("bundle.completed", null, payload);

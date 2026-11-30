@@ -91,14 +91,27 @@ curl -X POST http://<host>/api/v1/bundles \
 
 ### Optional metadata fields
 
-**`rag`** — provenance metadata from the calling RAG service:
+**`rag`** — provenance metadata from the calling RAG service. Accepts a
+**superset** of fields (Step 7): both the owner's shape and the existing
+Step-5 shape are accepted simultaneously. Each sub-field is optional; fields
+are stored as-given and returned verbatim.
 
-| Sub-field   | Type       | Max   | Notes                               |
-| ----------- | ---------- | ----- | ----------------------------------- |
-| `source`    | `string`   | 200   | origin service identifier           |
-| `query`     | `string`   | 5000  | the user's original question        |
-| `answer`    | `string`   | 50000 | the green-answer text               |
-| `citations` | `string[]` | 20    | citation identifiers (max 500 each) |
+| Sub-field           | Type           | Max   | Shape    | Notes                                             |
+| ------------------- | -------------- | ----- | -------- | ------------------------------------------------- |
+| `source`            | `string`       | 200   | owner    | origin service identifier                         |
+| `query`             | `string`       | 5000  | owner    | the user's original question (≈`question`)        |
+| `answer`            | `string`       | 50000 | owner    | the green-answer text (≈`greenAnswers`)           |
+| `citations`         | `string[]`     | 20    | owner    | citation identifiers (max 500 each)               |
+| `question`          | `string`       | 5000  | existing | alias for `query`; stored independently           |
+| `greenAnswers`      | `string[]`     | 50    | existing | array of answer texts (≈`answer`)                 |
+| `userId`            | `string`       | 200   | existing | RAG caller's user identifier                      |
+| `notebookPublicUrl` | `string` (URL) | 2048  | existing | public URL of the linked Notebook                 |
+| `radioTab`          | `object`       | —     | existing | `{ channel?, program?, linked? }` — radio linkage |
+
+> `query` is treated as an alias of `question` and `answer` as related to
+> `greenAnswers`, but the server does **not** force one onto the other — each
+> field is stored verbatim in the `metadata` JSON column and returned verbatim
+> in `GET /api/v1/bundles/:id`.
 
 **`botGate`** — freemium-gate metadata for the downstream bot:
 
@@ -343,7 +356,7 @@ subscribe to it.
     { "itemId": "bi_a1b2...", "type": "deep_dive", "jobId": "j_a1b2...", "status": "SUCCEEDED" },
     { "itemId": "bi_c3d4...", "type": "audio_summary", "jobId": "j_c3d4...", "status": "SUCCEEDED" }
   ],
-  "occurredAt": "2026-11-30T06:05:00.000Z"
+  "completedAt": "2026-11-30T06:05:00.000Z"
 }
 ```
 

@@ -600,7 +600,7 @@ Request body (zod-validated):
 | `language`   | `string`       | yes      | max 16; must match `^[a-z]{2}(-[a-z]{2,4})?$`                          |
 | `items`      | `string[]`     | no       | subset of the 5 types; default = all 5                                 |
 | `title`      | `string\|null` | no       | optional, max 200, used as a child-job prefix                          |
-| `rag`        | `object`       | no       | RAG provenance (source, query, answer, citations)                      |
+| `rag`        | `object`       | no       | RAG provenance — superset (see below)                                  |
 | `botGate`    | `object`       | no       | Bot-gate metadata (bot, freeItems, requiresLogin, loginPrompt, botUrl) |
 | `webhookUrl` | `string\|null` | no       | per-request webhook URL (max 2048)                                     |
 
@@ -612,6 +612,30 @@ Each item is fanned out into a **child job** via `createJobFromText`
 [`bundle-prompts.ts`](../../packages/shared/src/bundle-prompts.ts),
 `metadata.language` set). The owning API token (if any) is recorded on each
 child job.
+
+**`rag` superset (Step 7):** the `rag` object accepts and stores **all** of the
+following sub-fields (each optional; fields are stored as-given, not
+normalized):
+
+| Sub-field           | Type           | Max   | Shape    | Notes                                             |
+| ------------------- | -------------- | ----- | -------- | ------------------------------------------------- |
+| `source`            | `string`       | 200   | owner    | origin service identifier                         |
+| `query`             | `string`       | 5000  | owner    | the user's original question (≈`question`)        |
+| `answer`            | `string`       | 50000 | owner    | the green-answer text (≈`greenAnswers`)           |
+| `citations`         | `string[]`     | 20    | owner    | citation identifiers (max 500 each)               |
+| `question`          | `string`       | 5000  | existing | alias for `query`; stored independently           |
+| `greenAnswers`      | `string[]`     | 50    | existing | array of answer texts (≈`answer`)                 |
+| `userId`            | `string`       | 200   | existing | RAG caller's user identifier                      |
+| `notebookPublicUrl` | `string` (URL) | 2048  | existing | public URL of the linked Notebook                 |
+| `radioTab`          | `object`       | —     | existing | `{ channel?, program?, linked? }` — radio linkage |
+
+Both the **owner's shape** (`source`/`query`/`answer`/`citations`) and the
+**existing Step-5 shape** (`question`/`greenAnswers`/`userId`/
+`notebookPublicUrl`/`radioTab`) are accepted simultaneously. `query` is
+treated as an alias of `question` and `answer` as related to `greenAnswers`,
+but the server does **not** force one onto the other — each field is stored
+verbatim in the `metadata` JSON column and returned verbatim in
+`GET /api/v1/bundles/:id`.
 
 **Response (201):**
 
@@ -833,8 +857,8 @@ a **`bundle.completed`** event (Step 5).
 When the **last** child job of a bundle reaches a terminal state, the platform
 publishes **`bundle.completed`** once to all endpoints subscribed to that
 event. The payload includes the bundle id, aggregate status (`completed` /
-`partial` / `failed`), per-item terminal status, language, title, and the
-stored `metadata` JSON (rag, botGate, webhookUrl).
+`partial` / `failed`), per-item terminal status, language, title, `completedAt`
+(ISO 8601), and the stored `metadata` JSON (rag, botGate, webhookUrl).
 
 To receive it: register a webhook endpoint with `events` including
 `"bundle.completed"`.

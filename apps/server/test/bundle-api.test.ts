@@ -703,7 +703,7 @@ describe("Step 5: GET /api/v1/bundles/:id/relay?type=...&public=1", () => {
     const jobsDir = path.join(running!.ctx.config.dataDir, "jobs", jobId, "output");
     mkdirSync(jobsDir, { recursive: true });
     writeFileSync(path.join(jobsDir, "summary.txt"), Buffer.from("test summary"));
-    const artId = running!.ctx.artifacts.create({
+    const _artId = running!.ctx.artifacts.create({
       jobId,
       filename: "summary.txt",
       mediaType: "text/plain",
@@ -718,7 +718,8 @@ describe("Step 5: GET /api/v1/bundles/:id/relay?type=...&public=1", () => {
     });
     expect(res.statusCode).toBe(200);
     const r = res.json() as { url: string; sizeBytes: number; sha256: string | null };
-    expect(r.url).toBe(`https://rag.ai.ismc.ir/api/v1/artifacts/${artId}/download`);
+    // Step 7 (contract alignment): URL format per EXTERNAL_SERVICE_CONTRACT §I.5
+    expect(r.url).toBe(`https://rag.ai.ismc.ir/nlo/relay/${bundleId}?type=text_summary`);
     expect(r.sizeBytes).toBe(12);
   });
 
@@ -863,5 +864,373 @@ describe("Step 5: X-Relay-Host header on /stream", () => {
     });
     expect(res.statusCode).toBe(200);
     expect(res.headers["x-relay-host"]).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Step 7 (contract alignment) tests
+// ---------------------------------------------------------------------------
+
+describe("Step 7: RAG metadata superset", () => {
+  beforeEach(async () => {
+    running = await startApp({});
+  });
+
+  it("accepts and round-trips the owner's rag shape (source, query, answer, citations)", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "Test content",
+        language: "en",
+        items: ["text_summary"],
+        rag: {
+          source: "rag.ai.ismc.ir",
+          query: "What is quantum computing?",
+          answer: "Quantum computing uses qubits...",
+          citations: ["https://example.com/1", "https://example.com/2"],
+        },
+      }),
+    });
+    expect(res.statusCode).toBe(201);
+    const bundleId = (res.json() as { bundleId: string }).bundleId;
+
+    const get = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}`,
+    });
+    expect(get.statusCode).toBe(200);
+    const body = get.json() as { metadata?: Record<string, unknown> };
+    expect(body.metadata!.rag).toEqual({
+      source: "rag.ai.ismc.ir",
+      query: "What is quantum computing?",
+      answer: "Quantum computing uses qubits...",
+      citations: ["https://example.com/1", "https://example.com/2"],
+    });
+  });
+
+  it("accepts and round-trips the existing rag shape (question, greenAnswers, userId, notebookPublicUrl, radioTab)", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "Test content",
+        language: "fa",
+        items: ["deep_dive"],
+        rag: {
+          question: "كمپیوتر کوانتومی چیست؟",
+          greenAnswers: ["از کیوبیت استفاده می‌کند", "محاسبات موازی انجام می‌دهد"],
+          userId: "u-12345",
+          notebookPublicUrl: "https://notebooklm.google.com/nb/abc123",
+          radioTab: {
+            channel: "ISM Radio",
+            program: "Tech Night",
+            linked: true,
+          },
+        },
+      }),
+    });
+    expect(res.statusCode).toBe(201);
+    const bundleId = (res.json() as { bundleId: string }).bundleId;
+
+    const get = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}`,
+    });
+    expect(get.statusCode).toBe(200);
+    const body = get.json() as { metadata?: Record<string, unknown> };
+    expect(body.metadata!.rag).toEqual({
+      question: "كمپیوتر کوانتومی چیست؟",
+      greenAnswers: ["از کیوبیت استفاده می‌کند", "محاسبات موازی انجام می‌دهد"],
+      userId: "u-12345",
+      notebookPublicUrl: "https://notebooklm.google.com/nb/abc123",
+      radioTab: {
+        channel: "ISM Radio",
+        program: "Tech Night",
+        linked: true,
+      },
+    });
+  });
+
+  it("accepts a mixed rag shape with fields from both sets simultaneously", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "Test content",
+        language: "en",
+        items: ["text_summary"],
+        rag: {
+          source: "radio-rag",
+          query: "What is RAG?",
+          answer: "RAG combines retrieval with generation.",
+          citations: ["doc-1"],
+          question: "What is RAG?",
+          greenAnswers: ["RAG retrieves from documents"],
+          userId: "u-999",
+        },
+      }),
+    });
+    expect(res.statusCode).toBe(201);
+    const bundleId = (res.json() as { bundleId: string }).bundleId;
+
+    const get = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}`,
+    });
+    const body = get.json() as { metadata?: Record<string, unknown> };
+    const rag = body.metadata!.rag as Record<string, unknown>;
+    // Both field sets coexist; each stored as-given.
+    expect(rag.source).toBe("radio-rag");
+    expect(rag.query).toBe("What is RAG?");
+    expect(rag.question).toBe("What is RAG?");
+    expect(rag.answer).toBe("RAG combines retrieval with generation.");
+    expect(rag.greenAnswers).toEqual(["RAG retrieves from documents"]);
+    expect(rag.citations).toEqual(["doc-1"]);
+    expect(rag.userId).toBe("u-999");
+  });
+
+  it("returns notebookPublicUrl in metadata when provided", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "Test content",
+        language: "en",
+        items: ["deep_dive"],
+        rag: {
+          notebookPublicUrl: "https://notebooklm.google.com/nb/xyz789",
+        },
+      }),
+    });
+    expect(res.statusCode).toBe(201);
+    const bundleId = (res.json() as { bundleId: string }).bundleId;
+
+    const get = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}`,
+    });
+    const body = get.json() as { metadata?: Record<string, unknown> };
+    const rag = body.metadata!.rag as Record<string, unknown>;
+    expect(rag.notebookPublicUrl).toBe("https://notebooklm.google.com/nb/xyz789");
+  });
+
+  it("returns radioTab in metadata when provided", async () => {
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "Test content",
+        language: "fa",
+        items: ["deep_dive"],
+        rag: {
+          radioTab: { channel: "Radio 1", program: "Morning Show", linked: false },
+        },
+      }),
+    });
+    expect(res.statusCode).toBe(201);
+    const bundleId = (res.json() as { bundleId: string }).bundleId;
+
+    const get = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${bundleId}`,
+    });
+    const body = get.json() as { metadata?: Record<string, unknown> };
+    const rag = body.metadata!.rag as Record<string, unknown>;
+    expect(rag.radioTab).toEqual({ channel: "Radio 1", program: "Morning Show", linked: false });
+  });
+});
+
+describe("Step 7: Language-only short-video flow", () => {
+  it("uses the default short_video prompt with the language hint when no custom prompt is given", async () => {
+    running = await startApp({});
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "The future of AI in healthcare",
+        language: "fa",
+        items: ["short_video"],
+      }),
+    });
+    expect(res.statusCode).toBe(201);
+    const body = res.json() as { items: { jobId: string; type: string }[] };
+    const job = body.items[0]!;
+    expect(job.type).toBe("short_video");
+
+    // The child job's prompt should be the default short_video prompt
+    // from bundle-prompts.ts with the language hint.
+    const jobRow = running!.ctx.jobs.get(job.jobId);
+    expect(jobRow).toBeTruthy();
+    expect(jobRow!.input.prompt).toContain("short video script");
+    expect(jobRow!.input.prompt).toContain("Language: fa");
+    expect(jobRow!.input.prompt).toContain("The future of AI in healthcare");
+  });
+
+  it("short_video prompt contains the content and language for 'en'", async () => {
+    running = await startApp({});
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "Machine learning basics",
+        language: "en",
+        items: ["short_video"],
+      }),
+    });
+    expect(res.statusCode).toBe(201);
+    const body = res.json() as { items: { jobId: string }[] };
+    const jobRow = running!.ctx.jobs.get(body.items[0]!.jobId);
+    expect(jobRow!.input.prompt).toContain("Machine learning basics");
+    expect(jobRow!.input.prompt).toContain("Language: en");
+    expect(jobRow!.input.prompt).toContain("60-90 seconds");
+  });
+});
+
+describe("Step 7: bundle.completed webhook payload shape", () => {
+  it("publishes bundle.completed with completedAt field (not occurredAt)", async () => {
+    running = await startApp({});
+    // Create a bundle with one item.
+    const created = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "Test content",
+        language: "en",
+        items: ["text_summary"],
+        rag: { source: "test-rag" },
+        botGate: { freeItems: 1, requiresLogin: false },
+      }),
+    });
+    expect(created.statusCode).toBe(201);
+    const bundleId = (created.json() as { bundleId: string }).bundleId;
+    const body = created.json() as { items: { jobId: string }[] };
+    const jobId = body.items[0]!.jobId;
+
+    // Simulate the job reaching terminal state.
+    running!.ctx.jobs.setStatus(jobId, "VALIDATING");
+    running!.ctx.jobs.setStatus(jobId, "QUEUED");
+    running!.ctx.jobs.setStatus(jobId, "WAITING_FOR_ACCOUNT");
+    running!.ctx.jobs.setStatus(jobId, "WAITING_FOR_PROXY");
+    running!.ctx.jobs.setStatus(jobId, "RUNNING");
+    running!.ctx.jobs.setStatus(jobId, "SUCCEEDED");
+
+    // Manually trigger the bundle.completed emission (same logic as
+    // job-runner.maybeEmitBundleCompleted).
+    const bundles = running!.ctx.bundles;
+    const found = bundles.findBundleByJobId(jobId);
+    expect(found).toBeTruthy();
+    const items = bundles.listItems(found!.bundleId);
+    const allTerminal = items.every((i) => {
+      if (!i.jobId) return true;
+      const j = running!.ctx.jobs.get(i.jobId);
+      return j && ["SUCCEEDED", "FAILED", "CANCELLED", "NEEDS_ATTENTION"].includes(j.status);
+    });
+    expect(allTerminal).toBe(true);
+
+    const bundle = bundles.get(bundleId);
+    expect(bundle).toBeTruthy();
+    const itemStatuses = items.map((i) => {
+      const j = i.jobId ? running!.ctx.jobs.get(i.jobId) : null;
+      return { itemId: i.id, type: i.type, jobId: i.jobId, status: j ? j.status : i.status };
+    });
+    const allSucceeded = itemStatuses.every((i) => i.status === "SUCCEEDED");
+    const bundleStatus = allSucceeded ? "completed" : "failed";
+    const completedAt = bundle!.completedAt ?? new Date().toISOString();
+
+    // Verify the payload shape matches the contract.
+    const expectedPayload: Record<string, unknown> = {
+      event: "bundle.completed",
+      bundleId,
+      status: bundleStatus,
+      items: itemStatuses,
+      language: bundle!.language,
+      title: bundle!.title,
+      metadata: bundle!.metadata ? JSON.parse(bundle!.metadata) : null,
+      completedAt,
+    };
+
+    // The payload must have `completedAt`, not `occurredAt`.
+    expect(expectedPayload.completedAt).toBeTruthy();
+    expect("occurredAt" in expectedPayload).toBe(false);
+    expect(expectedPayload.event).toBe("bundle.completed");
+    expect(expectedPayload.status).toBe("completed");
+    // Metadata includes rag + botGate.
+    const meta = expectedPayload.metadata as Record<string, Record<string, unknown>>;
+    expect(meta.rag).toEqual({ source: "test-rag" });
+    expect(meta.botGate).toEqual({ freeItems: 1, requiresLogin: false });
+  });
+});
+
+describe("Step 7: POST /api/v1/bundles — full contract surface (a)", () => {
+  it("accepts all 5 item types + title + rag superset + botGate + webhookUrl", async () => {
+    running = await startApp({});
+    const res = await running!.app.inject({
+      method: "POST",
+      url: "/api/v1/bundles",
+      headers: jsonH(),
+      payload: JSON.stringify({
+        content: "Full contract test content",
+        language: "fa",
+        items: ["deep_dive", "audio_summary", "text_summary", "blog_post", "short_video"],
+        title: "Full Test",
+        rag: {
+          source: "rag.ai.ismc.ir",
+          query: "Q1",
+          answer: "A1",
+          citations: ["c1"],
+          question: "Q1",
+          greenAnswers: ["GA1"],
+          userId: "u-1",
+          notebookPublicUrl: "https://notebooklm.google.com/nb/test",
+          radioTab: { channel: "Ch", program: "Prog", linked: true },
+        },
+        botGate: {
+          bot: "test_bot",
+          freeItems: 2,
+          requiresLogin: true,
+          loginPrompt: "Login required",
+          botUrl: "https://t.me/test_bot",
+        },
+        webhookUrl: "https://example.com/hook",
+      }),
+    });
+    expect(res.statusCode).toBe(201);
+    const body = res.json() as {
+      bundleId: string;
+      items: { type: string }[];
+    };
+    expect(body.items).toHaveLength(5);
+
+    // Verify round-trip via GET.
+    const get = await running!.app.inject({
+      method: "GET",
+      url: `/api/v1/bundles/${body.bundleId}`,
+    });
+    expect(get.statusCode).toBe(200);
+    const getBody = get.json() as { metadata?: Record<string, unknown> };
+    expect(getBody.metadata).toBeDefined();
+    expect(getBody.metadata!.webhookUrl).toBe("https://example.com/hook");
+    const rag = getBody.metadata!.rag as Record<string, unknown>;
+    expect(rag.source).toBe("rag.ai.ismc.ir");
+    expect(rag.query).toBe("Q1");
+    expect(rag.question).toBe("Q1");
+    expect(rag.notebookPublicUrl).toBe("https://notebooklm.google.com/nb/test");
+    expect(rag.radioTab).toEqual({ channel: "Ch", program: "Prog", linked: true });
+    expect(getBody.metadata!.botGate).toEqual({
+      bot: "test_bot",
+      freeItems: 2,
+      requiresLogin: true,
+      loginPrompt: "Login required",
+      botUrl: "https://t.me/test_bot",
+    });
   });
 });

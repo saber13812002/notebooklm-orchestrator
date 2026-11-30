@@ -33,13 +33,30 @@ const bundleBody = z.object({
   language: z.string().max(16).min(2),
   items: z.array(z.enum(BUNDLE_ITEM_TYPES)).min(1).optional(),
   title: z.string().max(200).optional().nullable(),
-  // Step 5 (bridge): optional metadata fields (backwards-compatible).
+  // Step 7 (contract alignment): RAG metadata superset — accepts BOTH the
+  // owner's shape (source, query, answer, citations) AND the existing shape
+  // (question, greenAnswers, userId, notebookPublicUrl, radioTab). All fields
+  // are optional; each field is stored as-given in the metadata JSON column.
+  // query ≈ question (alias), answer ≈ greenAnswers (related concept).
   rag: z
     .object({
+      // Owner's shape
       source: z.string().max(200).optional(),
       query: z.string().max(5000).optional(),
       answer: z.string().max(50000).optional(),
       citations: z.array(z.string().max(500)).max(20).optional(),
+      // Existing shape (Step 5)
+      question: z.string().max(5000).optional(),
+      greenAnswers: z.array(z.string().max(50000)).max(50).optional(),
+      userId: z.string().max(200).optional(),
+      notebookPublicUrl: z.string().url().max(2048).optional(),
+      radioTab: z
+        .object({
+          channel: z.string().max(200).optional(),
+          program: z.string().max(200).optional(),
+          linked: z.boolean().optional(),
+        })
+        .optional(),
     })
     .optional(),
   botGate: z
@@ -338,9 +355,11 @@ export function registerBundleRoutes(
       // Step 5 (bridge): ?public=1 returns a 200 JSON public relay URL
       // instead of a 302 redirect, for external services that need a
       // direct URL to hand off to their own infrastructure.
+      // Step 7 (contract alignment): URL format per EXTERNAL_SERVICE_CONTRACT
+      // §I.5: `${NLO_RELAY_BASE_URL}/nlo/relay/${bundleId}?type=${type}`.
       if (req.query.public === "1" && ctx.config.relayBaseUrl) {
         return reply.code(200).send({
-          url: `${ctx.config.relayBaseUrl}${base}/artifacts/${art.id}/download`,
+          url: `${ctx.config.relayBaseUrl}/nlo/relay/${bundle.id}?type=${type}`,
           sizeBytes: art.size,
           sha256: art.sha256,
         });

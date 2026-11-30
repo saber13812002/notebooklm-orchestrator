@@ -8,7 +8,7 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
-## [2026-11-30] — NLO Integration Delivery (Steps 1–5)
+## [2026-11-30] — NLO Integration Delivery (Steps 1–7)
 
 ### Done
 
@@ -38,6 +38,17 @@ only with a recorded live run; otherwise "planned".
   `bundle-api.test.ts`). Docs updated (wiki 15/16, contract I.1–I.12,
   WIKIJS_PUBLICATION_READY). Report:
   `docs/reports/NLO-STEP5-BRIDGE-DESIGN-IMPL.md`.
+- **Step 7** (this commit): Contract verification & alignment. Reconciled the
+  `rag` zod schema to a **superset** accepting both the owner's shape
+  (`source`, `query`, `answer`, `citations`) and the existing Step-5 shape
+  (`question`, `greenAnswers`, `userId`, `notebookPublicUrl`, `radioTab`) —
+  all optional, stored verbatim, returned verbatim. Fixed the relay
+  `?public=1` URL to the contract-specified format
+  (`${NLO_RELAY_BASE_URL}/nlo/relay/${bundleId}?type=${type}`). Fixed the
+  `bundle.completed` webhook payload to use `completedAt` (ISO 8601) instead
+  of `occurredAt`. 9 new tests (42 total in `bundle-api.test.ts`); 714/714.
+  Docs updated (contract I.2 rag superset table, wiki 15 rag table +
+  completedAt, master status INT-6).
 
 ### New API surface (Steps 3 + 5)
 
@@ -56,7 +67,7 @@ only with a recorded live run; otherwise "planned".
 - `npm run lint` ✅
 - `npm run format:check` ✅
 - `npm run build` ✅
-- `npm test` — **705/705** (159 shared + 516 server + 30 web)
+- `npm test` — **714/714** (159 shared + 525 server + 30 web)
 
 ### Notes
 
