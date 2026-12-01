@@ -3,7 +3,7 @@
 **Contract:** 2026-11-26 owner directive — "NLO — CONTINUOUS AUTONOMOUS PARALLEL EXECUTION"
 **Baseline:** `main @ 08c1848` (M00 accepted)
 **Production:** `172.30.0.133` (AI-TOOLS) — **ACTIVE** on `278273a` (forward deploy pending, approval-gated)
-**Last updated:** 2026-11-30 15:09 UTC
+**Last updated:** 2026-12-01 13:20 UTC
 
 ---
 
@@ -88,7 +88,8 @@ Status legend: `TODO` | `READY` | `IN_PROGRESS` | `TESTING` | `DONE` | `BLOCKED`
 | INT-3 | Integration | Bundle API + audio streaming + default prompts                                | `DONE` | `nlo-integration-delivery` | 5 routes on /api/v1; 26 new tests; 1,302 lines; mock-verified                                                    |
 | INT-4 | Integration | Integration docs + full verification + final report                           | `DONE` | `nlo-integration-delivery` | Contract updated; 2 wiki pages; 692/692 tests; lint+format fixed; branch pushed                                  |
 | INT-5 | Integration | Bridge design gaps (metadata, botGate, webhook, relay)                        | `DONE` | `nlo-integration-delivery` | 7 features impl.; 18 new tests (33 total); 705/705; docs updated; not pushed                                     |
-| INT-6 | Integration | Contract verification & alignment (RAG superset, relay URL, bundle.completed) | `DONE` | `nlo-integration-delivery` | RAG superset (9 fields); relay URL fixed; completedAt; 9 new tests (42 total); 714/714; docs updated; not pushed |
+| INT-6 | Integration | Contract verification & alignment (RAG superset, relay URL, bundle.completed) | `DONE` | `nlo-integration-delivery` | RAG superset (9 fields); relay URL fixed; completedAt; 9 new tests (42 total); 714/714; merged to main |
+| INT-7 | Integration | Merge `nlo-integration-delivery` → `main` + push all branches                 | `DONE` | `main`                     | 2026-12-01: merge @ `577be2b`; main `bc6086b`→`577be2b`; branch `ab9cb5d`→`74bad93`; all 12 branches pushed; PUSH_AND_MERGE_TO_MAIN=YES, owner-authorized 2026-12-01 |
 
 ---
 

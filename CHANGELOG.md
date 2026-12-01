@@ -8,6 +8,18 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-12-01] — Merge to main + push (owner-authorized)
+
+### Done
+
+- **Merge** (`577be2b`): Merged `nlo-integration-delivery` (`74bad93`) into
+  `main` (`bc6086b`) with `--no-ff`. 8 commits (Steps 1–7) now on main.
+  Clean merge, no conflicts. 714/714 tests verified post-merge.
+- **Push**: All 12 local branches pushed to `origin` (GitHub).
+  `main` advanced `bc6086b`→`577be2b`; `nlo-integration-delivery`
+  advanced `ab9cb5d`→`74bad93`. PUSH_AND_MERGE_TO_MAIN=YES,
+  owner-authorized 2026-12-01.
+
 ## [2026-11-30] — NLO Integration Delivery (Steps 1–7)
 
 ### Done
