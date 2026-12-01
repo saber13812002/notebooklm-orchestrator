@@ -12,6 +12,7 @@ import { JobLocks } from "./domain/jobs.lock.js";
 import { ProxiesRepo } from "./domain/proxies.repo.js";
 import { JobStagesRepo } from "./domain/stages.repo.js";
 import { TemplatesRepo } from "./domain/templates.repo.js";
+import { BundlesRepo } from "./domain/bundles.repo.js";
 import { WebhookDeliveriesRepo, WebhookEndpointsRepo } from "./domain/webhooks.repo.js";
 import { SecretVault } from "./secrets/vault.js";
 import { WebhookDispatcher } from "./webhooks/dispatcher.js";
@@ -45,6 +46,8 @@ export interface AppContext {
   stages: JobStagesRepo;
   /** M09 (B-P3-1): versioned content templates as data (ADR-002 decision 4). */
   templates: TemplatesRepo;
+  /** Step 3a: bundle orchestration (RAG Green-Answer → NLO Bundle Pipeline). */
+  bundles: BundlesRepo;
   provider: NotebookLMProvider;
   /** NLO-P4-1A: the provider registry (single source for /api/v1/capabilities). */
   registry: ProviderRegistry;
@@ -73,6 +76,12 @@ export interface WebhookServices {
   dispatcher: WebhookDispatcher;
   /** Enqueue deliveries for a job event. Never throws. */
   publish(jobId: string, eventType: string): number;
+  /**
+   * Step 5 (bridge): enqueue a custom payload to all enabled endpoints
+   * matching the event type. Used for bundle.completed and other
+   * non-job-scoped events. Never throws.
+   */
+  publishCustom(eventType: string, jobId: string | null, payload: unknown): number;
 }
 
 export function createAppContext(config: AppConfig = loadConfig()): AppContext {
@@ -94,6 +103,7 @@ export function createAppContext(config: AppConfig = loadConfig()): AppContext {
   // in-code catalog on first boot (idempotent — never clobbers an edited row).
   const templates = new TemplatesRepo(db);
   const seeded = templates.seedFromCatalog();
+  const bundles = new BundlesRepo(db);
   if (seeded > 0) {
     console.log(`[nlo] seeded ${seeded} content template row(s) into content_templates`);
   }
@@ -127,6 +137,17 @@ export function createAppContext(config: AppConfig = loadConfig()): AppContext {
     deliveries: webhookDeliveries,
     dispatcher: webhookDispatcher,
     publish: (jobId, eventType) => webhookDispatcher.publish(jobId, eventType),
+    // Step 5 (bridge): custom payload publishing (bundle.completed, etc.).
+    publishCustom: (eventType, jobId, payload) => {
+      let n = 0;
+      for (const ep of webhookEndpoints.list()) {
+        if (!ep.enabled) continue;
+        if (ep.events.length > 0 && !ep.events.includes(eventType)) continue;
+        webhookDeliveries.enqueue({ endpointId: ep.id, jobId, eventType, payload });
+        n++;
+      }
+      return n;
+    },
   };
 
   mkdirSync(paths.sessionsDir, { recursive: true, mode: 0o700 });
@@ -250,6 +271,11 @@ export function createAppContext(config: AppConfig = loadConfig()): AppContext {
     ffmpegBin: config.ffmpegBin || undefined,
     mp3TargetKbps: config.mp3TargetKbps,
     webhooks: { publish: (jobId, ev) => webhooks.publish(jobId, ev) },
+    // Step 5 (bridge): bundle completion detection.
+    bundles,
+    bundleWebhookPublish: (ev, jobId, payload) => {
+      webhooks.publishCustom(ev, jobId, payload);
+    },
     // NLO-P4-1C: settle-once locks. The boot sweep below clears the previous
     // run's locks, so this instance can claim recovered jobs.
     locks: lock,
@@ -316,6 +342,7 @@ export function createAppContext(config: AppConfig = loadConfig()): AppContext {
     artifacts,
     stages,
     templates,
+    bundles,
     provider,
     registry,
     runtime,

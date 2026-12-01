@@ -16,6 +16,7 @@ import { registerSettingsRoutes } from "./routes/settings.js";
 import { registerOrchestratorRoutes } from "./routes/orchestrator.js";
 import { registerTokenRoutes, registerAuditRoutes } from "./routes/tokens.js";
 import { registerWebhookRoutes } from "./routes/webhooks.js";
+import { registerBundleRoutes } from "./routes/bundles.js";
 import { buildOpenApiDocument } from "./openapi/spec.js";
 
 /**
@@ -128,16 +129,21 @@ function requiredScope(method: string, path: string): string {
   if (method === "GET" && path === "/capabilities") return "providers:read";
   // M09 (B-P3-1): the content template catalog is a meta read (mirrors /capabilities).
   if (method === "GET" && path === "/templates") return "meta:read";
+  // Step 5 (bridge): bundle prompt preview is a public meta read.
+  if (method === "GET" && path === "/bundle-prompts") return "meta:read";
   if (method === "GET") {
     if (path.startsWith("/artifacts/")) return "jobs:download";
     if (/^\/jobs\/[^/]+\/artifacts\/[^/]+$/.test(path)) return "jobs:download";
+    if (/^\/jobs\/[^/]+\/artifacts\/[^/]+\/stream$/.test(path)) return "jobs:download";
     if (/^\/jobs\/[^/]+\/audio(\/download)?$/.test(path)) return "jobs:download";
+    if (path.startsWith("/bundles/")) return "jobs:read";
     return "jobs:read";
   }
   if (method === "POST") {
     if (path === "/jobs") return "jobs:write";
     if (path === "/notebooks/from-text") return "jobs:write";
     if (path.startsWith("/orchestrator")) return "jobs:write";
+    if (path === "/bundles") return "jobs:write";
     if (path.endsWith("/cancel")) return "jobs:cancel";
     if (path.endsWith("/requeue")) return "jobs:write";
     return "admin";
@@ -155,7 +161,12 @@ function hasScope(token: ApiTokenRow, scope: string): boolean {
 function isExempt(method: string, path: string): boolean {
   return (
     method === "GET" &&
-    (path === "/health" || path === "/health/ready" || path === "/openapi.json" || path === "/docs")
+    (path === "/health" ||
+      path === "/health/ready" ||
+      path === "/openapi.json" ||
+      path === "/docs" ||
+      // Step 5 (bridge): bundle prompt preview is publicly inspectable.
+      path === "/bundle-prompts")
   );
 }
 
@@ -279,6 +290,8 @@ export async function registerV1Routes(app: FastifyInstance, ctx: AppContext): P
     registerTemplateRoutes(instance, ctx, V1);
     // NLO-P2 (webhooks): endpoint management + delivery log (admin).
     registerWebhookRoutes(instance, ctx, V1);
+    // Step 3a/3b: Bundle API (RAG Green-Answer → NLO Bundle Pipeline).
+    registerBundleRoutes(instance, ctx, V1);
   });
 }
 

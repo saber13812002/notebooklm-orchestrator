@@ -8,6 +8,151 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-11-30] — NLO Integration Delivery (Steps 1–7)
+
+### Done
+
+- **Step 1** (`7305cd4`): FFmpeg 9.1 installed + `NLO_FFMPEG_BIN` configured;
+  MP3 transcode live-verified locally (WAV → MP3, exact `buildFfmpegArgs`
+  argv). Live environment re-audited (read-only): 3 accounts enabled=0,
+  sessions 14 d old, xray egress blocked. M02-C gate documented.
+- **Step 2** (`28b0692`): Forward-deploy runbook, GitLab mirror readiness,
+  Wiki.js publication readiness, external service integration contract
+  (RAG + Bale/Telegram) — all design-stage, not executed.
+- **Step 3** (`cd0ac7a`): Bundle API (5 routes on `/api/v1`), HTTP Range
+  audio streaming, default bundle prompts (5 item types). 1,302 lines
+  across 10 files; 26 new tests. Mock-verified.
+- **Step 4** (`ab9cb5d`): Integration contract updated with "Implementation
+  (Step 3)" section (I.1–I.12); two new wiki pages created
+  (`15-bundle-api.md`, `16-audio-streaming.md`); wiki TOC updated;
+  pre-existing lint violation fixed (`TokenScope` type in
+  `bundle-api.test.ts`); 14 files reformatted (prettier); full verification
+  run. Final assurance report:
+  `docs/reports/NLO-INTEGRATION-DELIVERY-FINAL.md`.
+- **Step 5** (this commit): Bridge design gaps from Step 2 — RAG provenance
+  metadata (`rag` field), `botGate` metadata, `bundle.completed` webhook
+  (dispatched once when all items terminal), per-request `webhookUrl`,
+  `GET /api/v1/bundle-prompts` (public, exempt from auth), `?public=1` relay
+  mode (200 JSON instead of 302), `X-Relay-Host` hint header on `/stream`.
+  Additive migration `0010_bundles_metadata.sql`. 18 new tests (33 total in
+  `bundle-api.test.ts`). Docs updated (wiki 15/16, contract I.1–I.12,
+  WIKIJS_PUBLICATION_READY). Report:
+  `docs/reports/NLO-STEP5-BRIDGE-DESIGN-IMPL.md`.
+- **Step 7** (this commit): Contract verification & alignment. Reconciled the
+  `rag` zod schema to a **superset** accepting both the owner's shape
+  (`source`, `query`, `answer`, `citations`) and the existing Step-5 shape
+  (`question`, `greenAnswers`, `userId`, `notebookPublicUrl`, `radioTab`) —
+  all optional, stored verbatim, returned verbatim. Fixed the relay
+  `?public=1` URL to the contract-specified format
+  (`${NLO_RELAY_BASE_URL}/nlo/relay/${bundleId}?type=${type}`). Fixed the
+  `bundle.completed` webhook payload to use `completedAt` (ISO 8601) instead
+  of `occurredAt`. 9 new tests (42 total in `bundle-api.test.ts`); 714/714.
+  Docs updated (contract I.2 rag superset table, wiki 15 rag table +
+  completedAt, master status INT-6).
+
+### New API surface (Steps 3 + 5)
+
+| Method | Path                                            | Scope                |
+| ------ | ----------------------------------------------- | -------------------- |
+| POST   | `/api/v1/bundles`                               | `jobs:write`         |
+| GET    | `/api/v1/bundles/:id`                           | `jobs:read`          |
+| GET    | `/api/v1/bundles/:id/audio`                     | `jobs:read`          |
+| GET    | `/api/v1/bundles/:id/relay?type=`               | `jobs:read`          |
+| GET    | `/api/v1/jobs/:id/artifacts/:artifactId/stream` | `jobs:download`      |
+| GET    | `/api/v1/bundle-prompts?language=`              | `meta:read` (exempt) |
+
+### Verified (Step 5)
+
+- `npm run typecheck` ✅
+- `npm run lint` ✅
+- `npm run format:check` ✅
+- `npm run build` ✅
+- `npm test` — **714/714** (159 shared + 525 server + 30 web)
+
+### Notes
+
+- **LIVE NOT VERIFIED.** All Step 3+5 product code is mock-tested. No real
+  NotebookLM job was executed. FFmpeg transcode verified locally only.
+- Bot-gate metadata, `bundle.completed` webhook, and per-request `webhookUrl`
+  from the Step 2 design are now **implemented** (Step 5).
+- Branch `nlo-integration-delivery` is 5 commits ahead of main, not merged
+  (owner-gated), not pushed.
+- No production deploy. No merge to main. No push.
+
+## [2026-11-30] — Step 2: Production Deploy Runbook + External Service Integration Contracts
+
+### Done
+
+- **`docs/deployment/FORWARD_DEPLOY_RUNBOOK.md`** (M08-H): pre-deploy
+  checklist, deploy steps (script + manual), post-deploy verification,
+  rollback (code + DB), risk assessment. Status: documented, NOT executed
+  (`ALLOW_M08_H_PROD_DEPLOY = NO`).
+- **`docs/deployment/GITLAB_MIRROR_READY.md`** (M08-A): ready-to-run steps
+  for GitLab mirror setup (project creation, remote add, initial push,
+  ongoing mirror, CI). Status: documented, NOT executed
+  (`GITLAB_MIRROR_CONFIG = SKIP`).
+- **`docs/deployment/WIKIJS_PUBLICATION_READY.md`** (M08-E): ready-to-run
+  steps for Wiki.js publication (15 source files, cURL + Node batch script,
+  page map). Status: documented, NOT executed (`WIKIJS_CONFIG = SKIP`).
+- **`docs/integrations/EXTERNAL_SERVICE_CONTRACT.md`**: RAG +
+  Bale/Telegram integration contract — architecture overview, bundle API
+  design (NEW endpoints for Step 3), audio streaming model, bot-gate
+  metadata, auth model, cURL examples, MCP tools, error envelope, security
+  notes. Status: designed, NOT implemented.
+
+### Verified
+
+- `npm run typecheck` ✅
+- `npm run lint` ✅
+- `npm test` — **665/666 passing** (1 pre-existing Windows libuv flake in
+  `e2e-text-to-podcast.test.ts` negative control; not caused by this commit).
+  No product code changed; docs only.
+
+### Notes
+
+- No product code changed. Docs only.
+- No production deploy. No merge/push.
+- NEW endpoints (bundles, stream, bundle/audio) are design targets for
+  Step 3 — not yet implemented.
+- Branch: `nlo-integration-delivery` (from `main @ bc6086b`).
+
+## [2026-11-30] — Step 1: FFmpeg Setup + Live Environment Re-Audit
+
+### Done
+
+- **FFmpeg installed** (9.1-essentials, gyan.dev build) at
+  `C:/Users/s.tabatabaei/ffmpeg-extract/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe`.
+  No system package manager available (no winget, no choco); direct download
+  used. Manual install steps documented in the report.
+- **`NLO_FFMPEG_BIN` set** in `.env` to the absolute path. `.env.example`
+  already had the variable documented (line 39–47) — no change needed.
+- **MP3 transcode verified:** generated 2 s WAV → transcoded to MP3
+  (14,515 bytes) using the exact `buildFfmpegArgs` command. Live-verified.
+- **Live environment re-audited** (2026-11-30 05:06 UTC, read-only DB):
+  - Python venv: ✅ READY (3.13.15)
+  - Worker script: ✅ READY
+  - FFmpeg: ✅ NOW READY (was NOT READY in M02)
+  - Accounts: ❌ ALL DISABLED (0/3 enabled, same as M02)
+  - Sessions: ❌ ALL STALE (15–20 days old, 10-min TTL, same as M02)
+  - Proxy nodes: ⚠️ Configured + enabled (2 VLESS), but xray crashes
+    (exit 0xC0000005 — new finding; not observed in M02)
+- **M02-C gate documented:** BLOCKED (ALLOW_M02_C_LIVE_JOB = NO). Exact
+  unblock steps (fix xray → enable account → re-verify session → grant
+  permission → run scenario) in `docs/reports/NLO-STEP1-FFMPEG-LIVE-AUDIT.md` §3.
+
+### Verified
+
+- `npm run typecheck` ✅
+- `npm run lint` ✅
+- `npm test` ✅ — **666 tests** (shared 153, server 483, web 30)
+
+### Notes
+
+- No product code changed. Docs + `.env` only.
+- No live job executed. No production changes. No merge/push.
+- Report: `docs/reports/NLO-STEP1-FFMPEG-LIVE-AUDIT.md`.
+- Branch: `nlo-integration-delivery` (from `main @ bc6086b`).
+
 ## [2026-11-29] — Mission M10-E: Final Integration — Merge to Main + Push All Branches
 
 ### Done

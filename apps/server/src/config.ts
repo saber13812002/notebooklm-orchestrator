@@ -127,6 +127,14 @@ export interface AppConfig {
    * in all environments).
    */
   llmEnrichmentEnabled: boolean;
+  /**
+   * Step 5 (bridge): external relay base URL for public artifact URLs.
+   * When set, the /stream endpoint includes an `X-Relay-Host` hint header
+   * and the /relay endpoint supports `?public=1` to return a 200 JSON
+   * public relay URL instead of a 302 redirect. Default: empty (disabled).
+   * Example: `https://rag.ai.ismc.ir`.
+   */
+  relayBaseUrl: string;
 }
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..", "..");
@@ -292,6 +300,7 @@ export function loadConfig(overrides: Partial<Record<string, string>> = {}): App
     webhookIntervalMs: intEnv(env, "NLO_WEBHOOK_INTERVAL_MS", 5_000),
     webhookRequestTimeoutMs: intEnv(env, "NLO_WEBHOOK_REQUEST_TIMEOUT_MS", 10_000),
     llmEnrichmentEnabled: boolEnv(env, "NLO_LLM_ENRICHMENT", false),
+    relayBaseUrl: (env("NLO_RELAY_BASE_URL") ?? "").trim().replace(/\/+$/, ""),
   };
 }
 
