@@ -8,6 +8,39 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-12-01] — Final acceptance & handoff (M08-H deploy, integration docs)
+
+### Production
+
+- **Forward-deployed `main @ 2bf4819` to `172.30.0.133`** (from the actually-running
+  `f96a9de`) via `deploy/deploy.sh` (owner-authorized `DEPLOY_PRODUCTION_M08_H=YES`):
+  migrations 0008–0010 applied at boot; `NLO_RELAY_BASE_URL=https://rag.ai.ismc.ir`
+  configured; loopback-only `127.0.0.1:4870` binding verified; pre-deploy hot backup
+  `data/backups/pre-m08h-20261201T175143Z/`; 525/525 server tests passed on host;
+  rollback `ROLLBACK=1 bash deploy/deploy.sh f96a9de`. Report:
+  `docs/reports/NLO-M08H-FORWARD-DEPLOY-REPORT.md`.
+
+### Docs
+
+- **New turnkey RAG + Bale/Telegram integration guide**
+  (`docs/integrations/RAG_BALE_TELEGRAM_INTEGRATION.md`) and runnable bundle
+  example (`docs/api/examples/bundle-rag-bot.sh`).
+- **M08-H forward-deploy report** (`docs/reports/NLO-M08H-FORWARD-DEPLOY-REPORT.md`)
+  and **final acceptance & handoff report**
+  (`docs/reports/NLO-FINAL-ACCEPTANCE-HANDOFF.md` — acceptance gate 3/5 PASS,
+  owner action items, rollback).
+- Master execution board updated (M08-H `DONE`, M02-C partial/blocked,
+  handoff section).
+
+### Notes
+
+- **LIVE PROVIDER EXECUTION REMAINS BLOCKED** on egress-region: both VLESS
+  nodes egress from a NotebookLM-unsupported region, so session verify is
+  rejected (`location=unsupported`). Account `acc_f95b0872c0d344cc` enabled,
+  xray v26.3.27 healthy; no live job executed and no live results are claimed.
+- Wiki.js publication + GitLab mirror: SKIP per owner (readiness docs only,
+  not executed).
+
 ## [2026-12-01] — Merge to main + push (owner-authorized)
 
 ### Done
