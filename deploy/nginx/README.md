@@ -11,13 +11,14 @@ public entry point; it does not change the NLO bind, firewall, or app auth.
 
 ## Files
 
-| File                             | Purpose                                                  |
-| -------------------------------- | -------------------------------------------------------- |
-| `nlo-vhost.stageA.conf.tpl`      | HTTP-only vhost: ACME HTTP-01 challenge + 301 to HTTPS   |
-| `nlo-vhost.stageB.conf.tpl`      | Full vhost: ACME + HTTPS reverse proxy to NLO            |
-| `nlo-vhost.stageB-auth.conf.tpl` | Full vhost + **Basic auth on 443** (Stage deployments)   |
-| `ngx-map-connection.conf.tpl`    | One-time `http {}` map for WebSocket/SSE upgrade         |
-| `nlo-nginx-deploy.sh`            | Render → backup → install → `nginx -t` → reload → verify |
+| File                                   | Purpose                                                  |
+| -------------------------------------- | -------------------------------------------------------- |
+| `nlo-vhost.stageA.conf.tpl`            | HTTP-only vhost: ACME HTTP-01 challenge + 301 to HTTPS   |
+| `nlo-vhost.stageB.conf.tpl`            | Full vhost: ACME + HTTPS reverse proxy to NLO            |
+| `nlo-vhost.stageB-auth.conf.tpl`       | Full vhost + **Basic auth on 443** (Stage deployments)   |
+| `nlo-vhost.stageB-nlo-prefix.conf.tpl` | Full vhost: NLO under a `/nlo` prefix on a shared domain |
+| `ngx-map-connection.conf.tpl`          | One-time `http {}` map for WebSocket/SSE upgrade         |
+| `nlo-nginx-deploy.sh`                  | Render → backup → install → `nginx -t` → reload → verify |
 
 ## Placeholders (rendered by the deploy script via literal `__NLO_*__` substitution)
 
@@ -61,6 +62,51 @@ public entry point; it does not change the NLO bind, firewall, or app auth.
    Verifies local HTTPS **401** (auth gate) + HTTP 301.
 6. **External verification** (after any approval for public exposure):
    `curl -sI https://$NLO_DOMAIN/api/health` and the UI from an external network.
+
+## NLO admin panel under `/nlo` (ai.ismc.ir)
+
+The NLO admin panel (the Vite-built SPA in `apps/web`, built with base `/nlo/`)
+is served in production under the **`/nlo` prefix** on the shared
+`ai.ismc.ir` vhost — the same domain that also serves the RAG Next.js app at
+`/`. This configuration has been live since **2026-12-02** and is the one the
+production vhost (`/www/server/panel/vhost/nginx/ai.ismc.ir.conf`, managed by
+BT panel) actually runs.
+
+**Location-block purpose (the `/nlo/*` rewrites).** The SPA emits `/nlo/assets/*`
+URLs and its relative `/api/...` fetches resolve to `/nlo/api/...` in the
+browser. The loopback NLO server serves the dist at its _own_ root (i.e.
+`/api/...`, `/assets/...`), so nginx must rewrite the `/nlo` prefix off the path
+before proxying:
+
+- `location ^~ /nlo/` — SPA + not-found fallback (`proxy_pass` to
+  `http://127.0.0.1:4870`, prefix kept; the NLO 404 handler returns `index.html`
+  for any non-`/api` GET, so client deep routes resolve).
+- `location = /nlo` — exact no-slash hit, mirrors the prefix path.
+- `location ^~ /nlo/api/` — rewrites `^/nlo/api/(.*)$` → `/api/$1` then proxies
+  (API bridge).
+- `location ^~ /nlo/assets/` — rewrites `^/nlo/assets/(.*)$` → `/assets/$1`
+  then proxies (asset bridge).
+- `location ^~ /` — RAG Next.js catch-all (`http://localhost:3002`), the rest of
+  the domain. (Already present in the live shared vhost; the template documents
+  it as a reference comment to avoid a duplicate-location conflict on re-install.)
+
+These blocks are ported, verbatim, into
+[`nlo-vhost.stageB-nlo-prefix.conf.tpl`](nlo-vhost.stageB-nlo-prefix.conf.tpl) so
+a future re-render does not drop them.
+
+**2026-12-02 production incident (panel blank).** The panel rendered **blank**
+until the `/nlo/assets/` rewrite was added. Without it, every JS/CSS request
+under `/nlo/assets/*` fell through to the SPA not-found handler and returned
+`index.html` as `text/html` instead of the real asset — so the browser fetched
+"assets" that were actually HTML and the panel had no styles or scripts. Adding
+the `location ^~ /nlo/assets/` → `/assets/` rewrite (and the matching `/nlo/api/`
+→ `/api/` bridge) fixed it; the panel then loaded, called `/nlo/api/*`
+same-origin, and the admin-token gate was presented in-app. No DNS, sudo, or
+credential action was required.
+
+**Full diagnosis & verbatim vhost:** see
+[`docs/reports/NLO_ADMIN_PANEL_DIAGNOSIS_2026-12-03.md`](../reports/NLO_ADMIN_PANEL_DIAGNOSIS_2026-12-03.md)
+(§2.2 has the exact location blocks; §1 has the end-to-end evidence).
 
 ## Rollback
 

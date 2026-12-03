@@ -3,7 +3,7 @@
 **Contract:** 2026-11-26 owner directive — "NLO — CONTINUOUS AUTONOMOUS PARALLEL EXECUTION"
 **Baseline:** `main @ 08c1848` (M00 accepted)
 **Production:** `172.30.0.133` (AI-TOOLS) — **ACTIVE** on `2bf4819` (forward-deployed 2026-12-01T17:52Z from `f96a9de`; rollback `f96a9de`)
-**Last updated:** 2026-12-01 17:55 UTC
+**Last updated:** 2026-12-03 12:35 UTC
 
 ---
 
@@ -286,3 +286,69 @@ this §8→§9 re-run snapshot was appended. No state change requiring a source 
 | Wiki.js (M08-E)       | `SKIP` (per owner)  | 17 pages ready; publication readiness verified, NOT executed (needs `WIKI_URL` + `WIKI_TOKEN`)                                                                                                                                                                                                                                                                               |
 | GitLab mirror (M08-A) | `SKIP` (per owner)  | Readiness doc verified, NOT executed (needs `GITLAB_URL` + `GITLAB_TOKEN`)                                                                                                                                                                                                                                                                                                   |
 | Acceptance gate       | 3/5 PASS            | Code & Build ✅, API & Contract ✅, Production Runtime ✅, Live Provider ❌ BLOCKED, External Integration ⏳ WAITING_FOR_OWNER. Full report: [`NLO-FINAL-ACCEPTANCE-HANDOFF.md`](NLO-FINAL-ACCEPTANCE-HANDOFF.md)                                                                                                                                                            |
+
+---
+
+## 11. Admin Panel Verification & nginx Template Persistence (2026-12-03)
+
+### 11.1 Admin panel end-to-end verification
+
+**`https://ai.ismc.ir/nlo/`** verified **WORKING** end-to-end from the public
+internet on 2026-12-03. No repair was required.
+
+| Layer                        | Result                                                     |
+| ---------------------------- | ---------------------------------------------------------- |
+| DNS                          | `ai.ismc.ir` → `185.213.10.25` (public), healthy           |
+| TLS                          | `*.ismc.ir` wildcard (Certum DV), valid                    |
+| `GET /nlo/` (index.html)     | **200** `text/html` (498 B)                                |
+| `GET /nlo/assets/*.js`       | **200** `application/javascript` (492,759 B)               |
+| `GET /nlo/assets/*.css`      | **200** `text/css` (45,055 B)                              |
+| `GET /nlo/api/health`        | **200** `application/json` `{"ok":true,...}`               |
+| SPA fallback (client routes) | **200** `text/html` (index.html for `/nlo/settings`, etc.) |
+| Auth gate                    | None at nginx; app-level admin-token gate only (by design) |
+
+Full evidence: [`NLO_ADMIN_PANEL_DIAGNOSIS_2026-12-03.md`](NLO_ADMIN_PANEL_DIAGNOSIS_2026-12-03.md).
+
+### 11.2 Root-cause context (2026-12-02 blank-panel incident)
+
+The 2026-12-02 blank-panel symptom was caused by a **missing
+`/nlo/assets/` rewrite** in the hand-added BT-panel vhost. Without the
+rewrite `^/nlo/assets/(.*)$ → /assets/$1`, the upstream SPA fallback returned
+`index.html` (text/html) for every JS/CSS request, producing a blank page.
+The fix was applied manually in the BT-panel vhost on 2026-12-02.
+
+### 11.3 nginx template persistence
+
+To prevent recurrence on any future vhost re-render, the working
+`/nlo/*` prefix configuration is now persisted in the repo:
+
+- **New template:** `deploy/nginx/nlo-vhost.stageB-nlo-prefix.conf.tpl`
+  (dedicated shared-domain `/nlo`-prefix vhost template with SPA,
+  `/nlo/api/`, and `/nlo/assets/` rewrites → `127.0.0.1:4870`).
+- **README incident note:** `deploy/nginx/README.md` updated with the
+  2026-12-02/03 incident context and pointer to the new template.
+
+### 11.4 Post-handoff owner actions — SKIP
+
+The following post-handoff actions from the 2026-12-01/02/03 request were
+left as placeholders and are treated as **SKIP** (readiness docs + owner
+action list remain in [`NLO-FINAL-ACCEPTANCE-HANDOFF.md`](NLO-FINAL-ACCEPTANCE-HANDOFF.md)):
+
+| Action                    | Status | Notes                                                   |
+| ------------------------- | ------ | ------------------------------------------------------- |
+| LIVE_TEST_M02_C           | SKIP   | Blocked on supported-region egress (unchanged)          |
+| RAG_WEBHOOK_SETUP_ON_PROD | SKIP   | Not requested for execution                             |
+| WIKIJS_PUBLISH            | SKIP   | Readiness verified; needs `WIKI_URL` + `WIKI_TOKEN`     |
+| GITLAB_MIRROR             | SKIP   | Readiness verified; needs `GITLAB_URL` + `GITLAB_TOKEN` |
+
+### 11.5 Verification gates (this session)
+
+| Gate                   | Result | Notes                   |
+| ---------------------- | ------ | ----------------------- |
+| `npm run typecheck`    | PASS   | All 3 workspaces        |
+| `npm run lint`         | PASS   | eslint clean            |
+| `npm run format:check` | PASS   | All matched files       |
+| `npm run build`        | PASS   | Vite build              |
+| `npm test`             | PASS   | (see commit for totals) |
+
+**Live provider execution remains BLOCKED** on egress region (unchanged).

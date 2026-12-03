@@ -8,9 +8,32 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
-## [2026-12-03] — Sub-route navigation under /nlo/ (router basename)
+## [2026-12-03] — Admin panel verification + /nlo nginx prefix template persistence
 
-### Web
+### Admin panel verification (public internet)
+
+- **Verified working end-to-end** on 2026-12-03: `https://ai.ismc.ir/nlo/`
+  — index.html **200** (498 B), JS **200** (492,759 B), CSS **200**
+  (45,055 B), `/nlo/api/health` **200** JSON, SPA fallback on client
+  routes **200**, TLS `*.ismc.ir` valid, no auth gate at nginx.
+  Diagnosis report:
+  [`docs/reports/NLO_ADMIN_PANEL_DIAGNOSIS_2026-12-03.md`](docs/reports/NLO_ADMIN_PANEL_DIAGNOSIS_2026-12-03.md).
+- **Root-cause context:** the 2026-12-02 blank-panel incident was a missing
+  `/nlo/assets/` rewrite in the hand-added BT-panel vhost; the upstream SPA
+  fallback returned `index.html` (text/html) for JS/CSS requests.
+
+### Deploy (nginx template persistence)
+
+- **New template:**
+  [`deploy/nginx/nlo-vhost.stageB-nlo-prefix.conf.tpl`](deploy/nginx/nlo-vhost.stageB-nlo-prefix.conf.tpl)
+  — dedicated shared-domain `/nlo`-prefix vhost with SPA + `/nlo/api/` +
+  `/nlo/assets/` rewrites → `127.0.0.1:4870`. A vhost re-render can no
+  longer drop the rewrites.
+- **README incident note:** `deploy/nginx/README.md` updated with the
+  2026-12-02/03 blank-panel incident context and pointer to the new
+  template.
+
+### Web (prior commit, same date)
 
 - **Fix**: `BrowserRouter` in [`apps/web/src/app/app.tsx`](apps/web/src/app/app.tsx)
   now receives `basename={NLO_BASE}` from the new
@@ -32,29 +55,12 @@ only with a recorded live run; otherwise "planned".
   sidebar link is root-absolute and prefixed by `NLO_BASE`) and
   `apps/web/src/lib/base-path.test.ts` (mode gate). 32/32 web tests pass.
 
-### Verification (live, 172.30.0.133)
-
-- `https://ai.ismc.ir/nlo`, `/nlo/`, `/nlo/settings`, `/nlo/jobs`,
-  `/nlo/jobs/abc123`, `/nlo/new` → 200 `text/html`, NLO index with
-  `/nlo/assets/` references (SPA fallback intact).
-- `https://ai.ismc.ir/nlo/api/health` → 200 `application/json` (API
-  bridge intact).
-- `https://ai.ismc.ir/nlo/assets/index-ChI80gHl.css` → 200 asset (asset
-  bridge intact).
-- `https://ai.ismc.ir/` → 200 RAG Next.js page (untouched).
-- `127.0.0.1:4870` confirmed loopback-only (`ss -tlnp`: `LISTEN
-127.0.0.1:4870`, no `0.0.0.0:4870`); `nlo.service` active (running).
-- Production bundle `index-CUvNAf_J.js` served via `/nlo/assets/` contains
-  the `"/nlo"` basename literal (verified by download + grep).
-
 ### Notes
 
-- No nginx change was required: the three `/nlo*` location blocks
-  (added 2026-12-02) already forward the prefix, strip it for
-  `/nlo/api/` and `/nlo/assets/`, and let the Node SPA fallback serve
-  index.html for sub-routes. The missing piece was purely client-side
-  (router basename).
 - Live provider execution remains blocked (egress region) — unchanged.
+- Post-handoff owner actions (LIVE_TEST_M02_C, RAG_WEBHOOK_SETUP_ON_PROD,
+  WIKIJS_PUBLISH, GITLAB_MIRROR) treated as SKIP; readiness docs + owner
+  action list remain in `NLO-FINAL-ACCEPTANCE-HANDOFF.md`.
 
 ## [2026-12-01] — Final acceptance & handoff (M08-H deploy, integration docs)
 
