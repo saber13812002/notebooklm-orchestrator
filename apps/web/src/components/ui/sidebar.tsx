@@ -11,14 +11,41 @@ export interface SidebarItemProps {
   onClick?: React.MouseEventHandler<HTMLAnchorElement>;
 }
 
-export function SidebarItem({
-  icon: Icon,
-  label,
-  href = "#",
-  active,
-  badge,
-  onClick,
-}: SidebarItemProps) {
+export function SidebarItem({ icon: Icon, label, href, active, badge, onClick }: SidebarItemProps) {
+  // When used as the child of a router <NavLink> (app-layout.tsx), the
+  // outer <a> already carries the href — rendering another <a> here would
+  // nest anchors (invalid HTML, hydration warning) and defeat the router's
+  // client-side navigation. In that case render a plain span and let the
+  // NavLink own the anchor.
+  const asAnchor = href !== undefined;
+  const inner = (
+    <>
+      <span className="flex min-w-0 items-center gap-2.5">
+        {Icon && <Icon className="size-4 shrink-0" />}
+        <span className="truncate">{label}</span>
+        {badge !== undefined && (
+          <span className="shrink-0 rounded-full bg-foreground px-1.5 text-[10px] font-semibold leading-4 text-background">
+            {typeof badge === "number" ? fa(badge) : badge}
+          </span>
+        )}
+      </span>
+    </>
+  );
+  if (!asAnchor) {
+    return (
+      <span
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "flex items-center gap-2 rounded-md px-2.5 py-2 text-sm transition-colors",
+          active
+            ? "bg-accent font-medium text-foreground"
+            : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+        )}
+      >
+        {inner}
+      </span>
+    );
+  }
   return (
     <a
       href={href}
@@ -31,15 +58,7 @@ export function SidebarItem({
           : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
       )}
     >
-      <span className="flex min-w-0 items-center gap-2.5">
-        {Icon && <Icon className="size-4 shrink-0" />}
-        <span className="truncate">{label}</span>
-        {badge !== undefined && (
-          <span className="shrink-0 rounded-full bg-foreground px-1.5 text-[10px] font-semibold leading-4 text-background">
-            {typeof badge === "number" ? fa(badge) : badge}
-          </span>
-        )}
-      </span>
+      {inner}
     </a>
   );
 }

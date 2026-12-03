@@ -8,6 +8,54 @@ step in the API productization phase).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-12-03] — Sub-route navigation under /nlo/ (router basename)
+
+### Web
+
+- **Fix**: `BrowserRouter` in [`apps/web/src/app/app.tsx`](apps/web/src/app/app.tsx)
+  now receives `basename={NLO_BASE}` from the new
+  [`apps/web/src/lib/base-path.ts`](apps/web/src/lib/base-path.ts). In
+  production builds (Vite `MODE=production`) `NLO_BASE === "/nlo"`; in
+  dev/test it is `"/"` — the same split as Vite's `base` in
+  [`apps/web/vite.config.ts`](apps/web/vite.config.ts). Client-side
+  navigation (sidebar `NavLink`, page `Link`s, `useNavigate`) now resolves
+  under `/nlo/...` instead of escaping to the domain root (RAG Next.js
+  app). Server-side SPA fallback and the nginx `/nlo*` location blocks are
+  unchanged — no nginx edit, no reload.
+- **Fix**: [`SidebarItem`](apps/web/src/components/ui/sidebar.tsx) no longer
+  renders a nested `<a href="#">` inside the router's `NavLink` anchor
+  (invalid HTML, hydration warning, and it defeated client-side
+  navigation). It renders a plain `<span>` when no explicit `href` prop is
+  passed (the `NavLink`-child case), and keeps the anchor form for
+  standalone usage.
+- **Tests**: new `apps/web/src/app/app.test.tsx` (basename wiring: every
+  sidebar link is root-absolute and prefixed by `NLO_BASE`) and
+  `apps/web/src/lib/base-path.test.ts` (mode gate). 32/32 web tests pass.
+
+### Verification (live, 172.30.0.133)
+
+- `https://ai.ismc.ir/nlo`, `/nlo/`, `/nlo/settings`, `/nlo/jobs`,
+  `/nlo/jobs/abc123`, `/nlo/new` → 200 `text/html`, NLO index with
+  `/nlo/assets/` references (SPA fallback intact).
+- `https://ai.ismc.ir/nlo/api/health` → 200 `application/json` (API
+  bridge intact).
+- `https://ai.ismc.ir/nlo/assets/index-ChI80gHl.css` → 200 asset (asset
+  bridge intact).
+- `https://ai.ismc.ir/` → 200 RAG Next.js page (untouched).
+- `127.0.0.1:4870` confirmed loopback-only (`ss -tlnp`: `LISTEN
+127.0.0.1:4870`, no `0.0.0.0:4870`); `nlo.service` active (running).
+- Production bundle `index-CUvNAf_J.js` served via `/nlo/assets/` contains
+  the `"/nlo"` basename literal (verified by download + grep).
+
+### Notes
+
+- No nginx change was required: the three `/nlo*` location blocks
+  (added 2026-12-02) already forward the prefix, strip it for
+  `/nlo/api/` and `/nlo/assets/`, and let the Node SPA fallback serve
+  index.html for sub-routes. The missing piece was purely client-side
+  (router basename).
+- Live provider execution remains blocked (egress region) — unchanged.
+
 ## [2026-12-01] — Final acceptance & handoff (M08-H deploy, integration docs)
 
 ### Production

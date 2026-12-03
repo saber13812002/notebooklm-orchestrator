@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ToastProvider } from "@/components/ui/toast";
+import { NLO_BASE } from "@/lib/base-path";
 import { AppLayout } from "./app-layout";
 import { DashboardPage } from "@/features/dashboard/dashboard";
 import { CreateJobPage } from "@/features/jobs/create-job";
@@ -17,7 +18,7 @@ import { SettingsPage } from "@/features/settings/settings";
 export function App() {
   return (
     <ToastProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={NLO_BASE}>
         <Routes>
           <Route element={<AppLayout />}>
             <Route path="/" element={<DashboardPage />} />
