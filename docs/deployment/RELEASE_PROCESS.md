@@ -217,7 +217,59 @@ entry format:
 The honesty rule applies: "implemented" only with tests, "live-verified"
 only with a recorded live run, otherwise "planned".
 
-## 9. What is NOT part of the release process
+## 9. Automated web frontend build in `deploy/deploy.sh`
+
+The deploy script now builds the web frontend (`apps/web/dist`) on the
+production host whenever it is needed — no manual local build + copy is
+required anymore.
+
+### 9.1 Trigger conditions
+
+The build runs when **any** of the following is true (fail-safe: an extra
+build is harmless, a missing build breaks the panel):
+
+1. **Web sources changed** between the previous commit and the deploy
+   target: any file under `apps/web/`, or `package.json` /
+   `package-lock.json` at the repo root (detected via
+   `git diff --name-only <prev> <target>`).
+2. **`apps/web/dist` is missing** (no `index.html`) or **empty**.
+3. **First deploy** — no previously recorded commit in
+   `data/deployed-commit` and the working tree is already at the target.
+
+### 9.2 Dependencies for the build
+
+The web build needs devDependencies (vite, typescript), so when a web
+build is triggered the script runs a **full `npm ci`** (with dev) — not
+`npm ci --omit=dev`. When no web build is needed, the original behavior
+applies: `npm ci --omit=dev` only if `package.json` /
+`package-lock.json` changed.
+
+### 9.3 Failure behavior
+
+A web build failure is **fatal**: the deploy aborts with a non-zero exit
+**before** the service restart. The service is left running on the
+previous code; fix the build error and re-run. A broken panel is worse
+than a delayed deploy.
+
+### 9.4 Serving
+
+`apps/web/dist` is served by the Node server (`@fastify/static` in
+[`apps/server/src/main.ts`](../../apps/server/src/main.ts)) — there is no
+separate asset hosting. The server reads the dist directory at boot; the
+`systemctl restart nlo` already performed by the deploy script picks up
+freshly built assets.
+
+### 9.5 Verification
+
+The trigger logic is covered by
+[`deploy/test/deploy-web-build.test.sh`](../../deploy/test/deploy-web-build.test.sh)
+(self-contained, runs against a throwaway git repo):
+
+```bash
+bash deploy/test/deploy-web-build.test.sh
+```
+
+## 10. What is NOT part of the release process
 
 - **No automated deploy from tags.** The deploy is always manual
   (`deploy/deploy.sh`), run by an authorized person on the production host.

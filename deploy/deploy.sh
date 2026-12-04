@@ -17,6 +17,9 @@
 #     newest backups.
 #   - Installs JS deps only when package.json / package-lock.json changed;
 #     the Python venv only when apps/server/python-requirements.txt changed.
+#   - Builds the web frontend (apps/web/dist) automatically when web
+#     sources or root manifests changed, or when dist is missing/empty;
+#     a build failure ABORTS the deploy before the service restart.
 #   - Verifies: service active, /api/health, /api/health/ready, port binding,
 #     journal free of new errors, server test suite green.
 #   - Rollback: ROLLBACK=1 bash deploy/deploy.sh <previous-commit> (the
@@ -115,16 +118,75 @@ fi
 
 # --------------------------------------------- 6. dependencies (when needed)
 CHANGED=$(git diff --name-only "$OLD_SHA" "$DEPLOY_SHA" -- package.json package-lock.json apps/server/python-requirements.txt 2>/dev/null || true)
-if [ -z "$CHANGED" ] || [ "$OLD_SHA" = "$DEPLOY_SHA" ]; then
-  log "dependencies: unchanged — skipping npm ci / venv sync"
-elif [ "$DRY_RUN" = "1" ]; then
-  log "dependencies: CHANGED in dry-run — would run npm ci (+ venv sync if python-requirements.txt changed)"
-else
-  if echo "$CHANGED" | grep -qE '^package(\.lock)?\.json$'; then
-    log "dependencies: installing node deps (npm ci --omit=dev)"
-    npm ci --omit=dev
+MANIFEST_CHANGED=0
+[ -n "$CHANGED" ] && [ "$OLD_SHA" != "$DEPLOY_SHA" ] && MANIFEST_CHANGED=1
+
+# Web build decision (fail-safe: when in doubt, build — an extra build is
+# harmless, a missing/stale build breaks the panel).
+NEED_WEB_BUILD=0
+WEB_REASON=""
+WEB_CHANGED=$(git diff --name-only "$OLD_SHA" "$DEPLOY_SHA" -- apps/web/ package.json package-lock.json 2>/dev/null || true)
+if [ -n "$WEB_CHANGED" ]; then
+  NEED_WEB_BUILD=1
+  WEB_REASON="web sources changed ($(echo "$WEB_CHANGED" | wc -l | tr -d ' ') files)"
+elif [ ! -f apps/web/dist/index.html ]; then
+  NEED_WEB_BUILD=1
+  WEB_REASON="apps/web/dist missing (no index.html)"
+elif [ -z "$(ls -A apps/web/dist 2>/dev/null)" ]; then
+  NEED_WEB_BUILD=1
+  WEB_REASON="apps/web/dist is empty"
+fi
+# First deploy (no previous commit recorded / HEAD unchanged): build to be
+# safe — the pre-reset HEAD may already be ahead of the last recorded build.
+FIRST_DEPLOY=0
+if [ "$OLD_SHA" = "$DEPLOY_SHA" ] && [ "$PREV_DEPLOYED" = "none" ]; then
+  FIRST_DEPLOY=1
+fi
+if [ "$FIRST_DEPLOY" = "1" ]; then
+  NEED_WEB_BUILD=1
+  WEB_REASON="first deploy (no previously recorded commit)"
+fi
+
+if [ "$DRY_RUN" = "1" ]; then
+  if [ "$MANIFEST_CHANGED" = "1" ]; then
+    log "dependencies: CHANGED in dry-run — would run npm ci (+ venv sync if python-requirements.txt changed)"
+  else
+    log "dependencies: unchanged — skipping npm ci / venv sync"
   fi
-  if echo "$CHANGED" | grep -q 'python-requirements.txt'; then
+  if [ "$NEED_WEB_BUILD" = "1" ]; then
+    log "web build: NEEDED ($WEB_REASON) in dry-run — would run 'npm ci' + 'npm run build --workspace @nlo/web'"
+  else
+    log "web build: not needed (no web changes; dist present)"
+  fi
+else
+  # Full (with devDeps) node install is required whenever the web build runs
+  # (vite/typescript are devDependencies); production-only install otherwise.
+  if [ "$NEED_WEB_BUILD" = "1" ]; then
+    log "dependencies: installing node deps (npm ci — full, needed for web build)"
+    npm ci
+  elif [ "$MANIFEST_CHANGED" = "1" ]; then
+    if echo "$CHANGED" | grep -qE '^package(\.lock)?\.json$'; then
+      log "dependencies: installing node deps (npm ci --omit=dev)"
+      npm ci --omit=dev
+    fi
+  else
+    log "dependencies: unchanged — skipping npm ci"
+  fi
+
+  if [ "$NEED_WEB_BUILD" = "1" ]; then
+    log "web build: NEEDED ($WEB_REASON)"
+    log "web build: running 'npm run build --workspace @nlo/web'"
+    if npm run build --workspace @nlo/web; then
+      [ -f apps/web/dist/index.html ] || fail "web build reported success but apps/web/dist/index.html is missing"
+      log "web build: OK (apps/web/dist/index.html present)"
+    else
+      fail "web frontend build FAILED — aborting deploy before restart (fix the build error and re-run)"
+    fi
+  else
+    log "web build: not needed (no web changes; dist present)"
+  fi
+
+  if echo "${CHANGED:-}" | grep -q 'python-requirements.txt'; then
     log "dependencies: syncing python venv"
     data/venv/bin/pip install -q -r apps/server/python-requirements.txt
   fi
