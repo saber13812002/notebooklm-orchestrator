@@ -3,7 +3,7 @@
 **Contract:** 2026-11-26 owner directive — "NLO — CONTINUOUS AUTONOMOUS PARALLEL EXECUTION"
 **Baseline:** `main @ 08c1848` (M00 accepted)
 **Production:** `172.30.0.133` (AI-TOOLS) — **ACTIVE** on `2bf4819` (forward-deployed 2026-12-01T17:52Z from `f96a9de`; rollback `f96a9de`)
-**Last updated:** 2026-12-03 12:35 UTC
+**Last updated:** 2026-12-04 (post-handoff session)
 
 ---
 
@@ -342,6 +342,79 @@ action list remain in [`NLO-FINAL-ACCEPTANCE-HANDOFF.md`](NLO-FINAL-ACCEPTANCE-H
 | GITLAB_MIRROR             | SKIP   | Readiness verified; needs `GITLAB_URL` + `GITLAB_TOKEN` |
 
 ### 11.5 Verification gates (this session)
+
+| Gate                   | Result | Notes                                        |
+| ---------------------- | ------ | -------------------------------------------- |
+| `npm run typecheck`    | PASS   | All 3 workspaces                             |
+| `npm run lint`         | PASS   | eslint clean                                 |
+| `npm run format:check` | PASS   | All matched files                            |
+| `npm run build`        | PASS   | Vite build                                   |
+| `npm test`             | PASS   | **718/718** (shared 159, server 525, web 34) |
+
+**Live provider execution remains BLOCKED** on egress region (unchanged).
+
+---
+
+## 12. 2026-12-04 — Post-handoff session
+
+### 12.1 `deploy.sh` automated `apps/web` frontend build — DONE
+
+- **Commit:** `1a294c0` ("feat(deploy): automated apps/web frontend build in
+  deploy.sh with fail-safe trigger"). 3 files changed, 274 insertions(+),
+  9 deletions(-): `deploy/deploy.sh`, `deploy/test/deploy-web-build.test.sh`,
+  `docs/deployment/RELEASE_PROCESS.md` (§9).
+- **What it does:** `deploy.sh` now builds the `apps/web` frontend on deploy
+  when the web manifest changed (fail-safe trigger: rebuild if the manifest
+  changed, or if no prior deployed manifest is recorded). It runs a full
+  `npm ci` (devDeps required for the Vite toolchain) and is **fatal-on-
+  failure** — a failed web build aborts the deploy before the server
+  restart.
+- **Test evidence:** `deploy/test/deploy-web-build.test.sh` — **13/13
+  assertions passed / 0 failed** (self-contained, throwaway fake git repo;
+  extracts the decision block from `deploy.sh` and asserts `NEED_WEB_BUILD` /
+  `MANIFEST_CHANGED` outcomes for the key scenarios).
+- **Gates:** all green (see §12.5). Already committed and pushed to
+  `origin/main`.
+
+### 12.2 M02-C live re-check (2026-12-04 22:27 UTC, host 172.30.0.133) — still BLOCKED
+
+- **Service healthy:** `systemctl` active since 2026-12-01 17:52:33;
+  `/api/health` and `/api/health/ready` both ok; `proxyRuntime` xray
+  available.
+- **Still blocked:** the NotebookLM region/anti-abuse gate is still active.
+  The active account is `acc_5a03a60bbda24085` ("saber (imported)", enabled,
+  default). Auto-ops session-refresh has been failing continuously since at
+  least 19:22 UTC through 22:27:39 UTC with:
+  `NotebookLM redirected this request to its region / anti-abuse access
+gate: https://notebook.google/ (location=unsupported)`.
+- **Last verified-good region window:** ended 2026-12-01 ~09:14 UTC.
+- **Verdict:** M02-C live job **BLOCKED** (egress VLESS IP region
+  unsupported). No live job was run; no files or services were changed on
+  the host. **To unblock:** the egress IP must move to a supported region
+  (or the gate must clear for the current IPs); then a single manual
+  re-verify confirms.
+
+### 12.3 RAG / Wiki.js / GitLab mirror — WAITING_FOR_OWNER
+
+These three post-handoff actions remain **WAITING_FOR_OWNER**. Per
+"execute ONLY explicitly authorized items" and "do not fabricate", owner
+flags/tokens were **not** provided (left as placeholders). No production
+webhook was issued, no Wiki.js pages were published, and no GitLab mirror
+was pushed. Ready when the owner supplies the items below.
+
+| Action                    | Status              | What the owner must supply to proceed                                                       |
+| ------------------------- | ------------------- | ------------------------------------------------------------------------------------------- |
+| RAG_WEBHOOK_SETUP_ON_PROD | `WAITING_FOR_OWNER` | Confirmation to issue a scoped token, the bot's public webhook URL, and the webhook secret. |
+| WIKIJS_PUBLISH            | `WAITING_FOR_OWNER` | An API token for `https://docs.ai.ismc.ir`.                                                 |
+| GITLAB_MIRROR             | `WAITING_FOR_OWNER` | Project create/owner credentials for `git.ai.ismc.ir`.                                      |
+
+### 12.4 Board state (read-only)
+
+- HEAD: `1a294c0` on `main`; working tree clean.
+- M02-C row: still `BLOCKED` (egress region) — unchanged from §11.
+- M08-A / M08-E rows: still `WAITING_FOR_OWNER` — unchanged from §11.
+
+### 12.5 Verification gates (this session)
 
 | Gate                   | Result | Notes                   |
 | ---------------------- | ------ | ----------------------- |
