@@ -199,6 +199,11 @@ if [ "$DRY_RUN" = "1" ]; then
   log "DRY-RUN complete — no service restart performed"
   exit 0
 fi
+# Write the deployed commit BEFORE restart so the new service process
+# reads the correct SHA from data/deployed-commit (build-info.ts caches
+# it at startup).
+git rev-parse --short HEAD > "$DEPLOYED_FILE"
+
 log "restarting $SVC"
 sudo systemctl restart "$SVC"
 
@@ -238,7 +243,6 @@ else
   log "WARNING — test suite reported failures (service is running; review output above)"
 fi
 
-# ------------------------------------------------------- 10. record deploy
-git rev-parse --short HEAD > "$DEPLOYED_FILE"
-log "recorded deployed commit: $(cat "$DEPLOYED_FILE")"
+# ------------------------------------------------------- 10. confirm deploy
+log "deployed commit: $(cat "$DEPLOYED_FILE")"
 log "DEPLOY SUCCESS: $(git log -1 --oneline HEAD)"
