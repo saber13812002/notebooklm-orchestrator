@@ -1,6 +1,6 @@
 {
   "name": "notebooklm-orchestrator",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Local Persian RTL web application for orchestrating NotebookLM jobs over Google accounts and VLESS proxies",

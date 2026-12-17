@@ -6,6 +6,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
 
+## [2026-12-17] — v1.0.1 — Fix /nlo 404: API fetch paths now prefixed with NLO_BASE
+
+### Fixed
+
+- **Frontend 404 on `https://ai.ismc.ir/nlo`** (`apps/web`): all `fetch()`
+  calls in `api.ts` used absolute paths like `/api/jobs`, which the browser
+  resolves against the **origin root** (`https://ai.ismc.ir/api/jobs`)
+  instead of the `/nlo` prefix. This hit the RAG Next.js catch-all and
+  returned 404 for every API call. Fixed by routing all fetch paths
+  through a new `apiUrl()` helper that prepends `NLO_BASE` (`/nlo` in
+  production, `/` in dev) with a double-slash guard.
+- **`/api/health` reported the wrong commit after deploy**
+  (`deploy/deploy.sh`): `data/deployed-commit` was written _after_ the
+  service restart, so the new process read the previous deploy's SHA.
+  The write now happens _before_ the restart.
+- Tests: 4 new cases in `api.test.ts` (`apiUrl` prefixing, no
+  double-slash, production-mode expression check, request path
+  resolution).
+
 ## [2026-12-17] — v1.0.0 — Build/Release identity in UI + API (first tagged release)
 
 ### Added
