@@ -10,7 +10,7 @@ export interface ServerBuildInfo {
 
 function readRootPackageVersion(): string {
   try {
-    const root = fileURLToPath(new URL("../../../../package.json", import.meta.url));
+    const root = fileURLToPath(new URL("../../../package.json", import.meta.url));
     const parsed = JSON.parse(readFileSync(root, "utf8")) as { version?: unknown };
     return typeof parsed.version === "string" ? parsed.version : "0.0.0";
   } catch {
