@@ -175,8 +175,10 @@ else
 
   if [ "$NEED_WEB_BUILD" = "1" ]; then
     log "web build: NEEDED ($WEB_REASON)"
-    log "web build: running 'npm run build --workspace @nlo/web'"
-    if npm run build --workspace @nlo/web; then
+    log "web build: running 'npm run build --workspace @nlo/web' (NLO_COMMIT=$DEPLOY_SHA)"
+    # NLO_COMMIT is inlined into the web bundle at build time (vite define)
+    # so the panel footer shows the exact deployed SHA.
+    if NLO_COMMIT="$DEPLOY_SHA" npm run build --workspace @nlo/web; then
       [ -f apps/web/dist/index.html ] || fail "web build reported success but apps/web/dist/index.html is missing"
       log "web build: OK (apps/web/dist/index.html present)"
     else
