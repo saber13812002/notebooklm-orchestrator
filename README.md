@@ -312,3 +312,28 @@ provider گزارش کند که خروجی واقعی است؛ `mock` برای �
 خونده [`AGENTS.md`](AGENTS.md) و [`CONTRIBUTING.md`](CONTRIBUTING.md). هر
 تغییر: هدف مشخص، تست متناسب، به‌روزرسانی مستندات، بدون secret، Commit با
 پیام شفاف. CI: lint/typecheck/test/build.
+
+## Golden Rules (Permanent Project Standards)
+
+These rules are binding for every change and deploy â€” human or agent:
+
+1. **Fresh version in UI footer.** The footer (bottom-left, `BuildFooter` component) must always show the current release version, short commit SHA, and build timestamp. Updated on every release via Vite `define` inlining (`__NLO_VERSION__`, `__NLO_COMMIT__`, `__NLO_BUILT_AT__`).
+
+2. **Exact build time in footer + `/api/health`.** The `/api/health` endpoint returns `version` (from root `package.json`) and `commit` (from `data/deployed-commit`). The web bundle inlines the build timestamp at build time. Single source of truth: root `package.json` for version, `data/deployed-commit` for commit.
+
+3. **Clean git workflow.** All changes: clean commit â†’ tag (SemVer) â†’ `push origin main` â†’ server `deploy/deploy.sh <sha>`. No force-pushes. No uncommitted tracked changes at deploy time.
+
+4. **Document in README.** Every structural, deploy, nginx, version, or rules change must be documented in `README.md` (and `AGENTS.md` for agent-facing rules). No undocumented structural changes.
+
+5. **Mandatory tests, all green before deploy.** `typecheck`, `lint`, `format:check`, `test` (all workspaces), `build` must pass before any deploy. The deploy script runs the server test suite as a post-deploy regression gate.
+
+6. **Full results report.** Every deploy and significant change produces a report with: commit SHA, version, HTTP status codes for all live endpoints, test counts, and any blockers. No silent deploys.
+
+### Nginx Template (`deploy/nginx/`)
+
+The `/nlo` prefix proxy configuration for `ai.ismc.ir` is preserved in
+[`deploy/nginx/nlo-vhost.stageB-nlo-prefix.conf.tpl`](deploy/nginx/nlo-vhost.stageB-nlo-prefix.conf.tpl).
+**Purpose:** prevent the `/nlo/*` location blocks from being lost when the BT-panel
+re-renders the vhost (which would cause 404/blank-panel regressions). See the
+[README](deploy/nginx/README.md) in that directory for the full procedure and
+the 2026-12-02 incident that made this template necessary.
