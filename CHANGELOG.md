@@ -1,12 +1,35 @@
 # Changelog
 
 All notable changes to the NotebookLM Orchestrator are documented here.
-Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
-versioning is commit-based (no semantic versions yet — tags are the next
-step in the API productization phase).
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Honesty rule: an entry may say "implemented" only with tests; "live-verified"
 only with a recorded live run; otherwise "planned".
+
+## [2026-12-17] — v1.0.0 — Build/Release identity in UI + API (first tagged release)
+
+### Added
+
+- **UI build footer** (`apps/web`): a subtle fixed indicator in the bottom
+  corner of the admin panel showing `v<version> (<commit>) · <builtAt>` —
+  so an operator can confirm at a glance that a fresh deploy is live on
+  `https://ai.ismc.ir/nlo/` instead of a cached bundle. Values are inlined
+  at `vite build` time (version from the root `package.json`, build stamp
+  from the build clock, `NLO_COMMIT` from the deploy pipeline) and
+  cross-checked against `/api/health` on load (server value wins).
+- **`/api/health` now reports release identity** (`apps/server`):
+  `version` (root `package.json` semver) and `commit` (short SHA from
+  `data/deployed-commit`, written by `deploy/deploy.sh` after each
+  successful deploy). OpenAPI description updated to match.
+- **Root `package.json` version** `1.0.0` — the single source of truth for
+  the semver shown by the UI footer and the API. Tagged `v1.0.0` on main.
+- Tests: `build-footer.test.tsx` (renders inlined info; server value wins;
+  production API base `/nlo/api/health`), `build-info.test.ts` (server).
+
+### Notes
+
+- No behavior change to jobs/sessions/proxies; additive only.
+- Release notes on the `v1.0.0` GitHub tag summarize this entry.
 
 ## [2026-12-04] — Post-handoff: web build in deploy.sh; M02-C re-check; owner actions
 

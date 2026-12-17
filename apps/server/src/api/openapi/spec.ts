@@ -1268,6 +1268,7 @@ export function buildOpenApiDocument(ctx: AppContext): Record<string, unknown> {
         get: {
           tags: ["meta"],
           summary: "Liveness (auth-exempt).",
+          description: "Also reports the deployed release identity (version + commit).",
           responses: { "200": { description: "ok", content: jsonContent(ok) } },
         },
       },

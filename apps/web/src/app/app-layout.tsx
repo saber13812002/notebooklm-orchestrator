@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sidebar, SidebarGroup, SidebarItem } from "@/components/ui/sidebar";
+import { BuildFooter } from "@/components/shared/build-footer";
 
 const NAV = [
   { to: "/", label: "نمای کلی", icon: Gauge, end: true },
@@ -50,6 +51,7 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen gap-4 p-4">
+      <BuildFooter />
       <Sidebar
         className="sticky top-4 hidden h-[calc(100vh-2rem)] md:flex"
         header={

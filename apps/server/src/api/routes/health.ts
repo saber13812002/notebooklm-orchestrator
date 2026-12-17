@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { AppContext } from "../../app-context.js";
 import { parseAllowEntry, ApiCodes, ApiError } from "@nlo/shared";
+import { serverBuildInfo } from "../../build-info.js";
 
 export function registerHealthRoutes(
   app: FastifyInstance,
@@ -8,11 +9,19 @@ export function registerHealthRoutes(
   base: string = "/api",
 ): void {
   // Liveness (no auth).
-  app.get(`${base}/health`, async () => ({
-    ok: true,
-    service: "notebooklm-orchestrator",
-    time: new Date().toISOString(),
-  }));
+  app.get(`${base}/health`, async () => {
+    const { version, commit } = serverBuildInfo();
+    return {
+      ok: true,
+      service: "notebooklm-orchestrator",
+      time: new Date().toISOString(),
+      // Build/release identity: version from the root package.json, commit
+      // from data/deployed-commit (set by deploy/deploy.sh after each
+      // successful deploy). Lets operators confirm the live release.
+      version,
+      commit: commit || undefined,
+    };
+  });
 
   // Readiness: reports provider/proxy runtime state honestly.
   app.get(`${base}/health/ready`, async () => {
