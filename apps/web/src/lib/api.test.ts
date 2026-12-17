@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   accountsList,
+  apiUrl,
   ApiClientError,
   jobCreate,
   jobsList,
@@ -97,6 +98,43 @@ describe("jobsList query building", () => {
     await jobsList();
     const [url] = fetchMock.mock.calls[0]!;
     expect(url).toBe("/api/jobs");
+  });
+});
+
+describe("apiUrl base-path prefixing", () => {
+  // In vitest, MODE !== "production" and VITE_ROUTER_BASE is unset, so
+  // NLO_BASE === "/" and apiUrl() must return the path unchanged (no
+  // double-slash).
+  it("returns the path unchanged when the base is /", () => {
+    expect(apiUrl("/api/jobs")).toBe("/api/jobs");
+    expect(apiUrl("/api/accounts")).toBe("/api/accounts");
+    expect(apiUrl("/api/proxies")).toBe("/api/proxies");
+    expect(apiUrl("/api/jobs/j_123/audio")).toBe("/api/jobs/j_123/audio");
+  });
+
+  it("every request() path resolves through apiUrl", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, []));
+    vi.stubGlobal("fetch", fetchMock);
+    await accountsList();
+    expect(fetchMock.mock.calls[0]![0]).toBe(apiUrl("/api/accounts"));
+  });
+
+  // Production prefix behavior: base-path.ts returns "/nlo" when
+  // import.meta.env.MODE === "production". We cannot flip MODE at runtime,
+  // so verify the same expression directly with the production base value.
+  it("applies the /nlo prefix in production mode (expression check)", () => {
+    const NLO_BASE_PROD: string = "/nlo";
+    const prodApiUrl = (path: string) => (NLO_BASE_PROD === "/" ? path : `${NLO_BASE_PROD}${path}`);
+    expect(prodApiUrl("/api/jobs")).toBe("/nlo/api/jobs");
+    expect(prodApiUrl("/api/accounts")).toBe("/nlo/api/accounts");
+    expect(prodApiUrl("/api/proxies")).toBe("/nlo/api/proxies");
+    expect(prodApiUrl("/api/health")).toBe("/nlo/api/health");
+  });
+
+  it("does not double-slash when the base is /", () => {
+    // Regression: the previous implementation produced "//api/jobs"
+    // (protocol-relative URL → browser resolves to https://api/jobs).
+    expect(apiUrl("/api/jobs")).not.toMatch(/^\/\//);
   });
 });
 

@@ -18,6 +18,16 @@ import type {
   ProxyHealth,
   ProxyNodeConfig,
 } from "@nlo/shared";
+import { NLO_BASE } from "./base-path";
+
+/**
+ * Prefix an API path with the SPA base (e.g. `/nlo` in production).
+ * In dev the base is `/`, so paths are unchanged.
+ */
+export function apiUrl(path: string): string {
+  // When the SPA is served from the origin root (dev), avoid double-slash.
+  return NLO_BASE === "/" ? path : `${NLO_BASE}${path}`;
+}
 
 export interface ApiErrorBody {
   error: { code: string; message: string; details?: unknown };
@@ -70,7 +80,7 @@ async function errorFrom(res: Response): Promise<ApiClientError | null> {
 export async function jobAudioBlobUrl(jobId: string): Promise<{ url: string; type: string }> {
   let res: Response;
   try {
-    res = await fetch(`/api/jobs/${jobId}/audio`);
+    res = await fetch(apiUrl(`/api/jobs/${jobId}/audio`));
   } catch {
     throw new NetworkError();
   }
@@ -86,7 +96,7 @@ export async function jobAudioBlobUrl(jobId: string): Promise<{ url: string; typ
 export async function downloadJobAudio(jobId: string): Promise<void> {
   let res: Response;
   try {
-    res = await fetch(`/api/jobs/${jobId}/audio/download`);
+    res = await fetch(apiUrl(`/api/jobs/${jobId}/audio/download`));
   } catch {
     throw new NetworkError();
   }
@@ -120,7 +130,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   let res: Response;
   try {
-    res = await fetch(path, { ...init, headers });
+    res = await fetch(apiUrl(path), { ...init, headers });
   } catch {
     throw new NetworkError();
   }
@@ -250,7 +260,7 @@ export function jobArtifacts(id: string): Promise<Artifact[]> {
 export async function artifactDownload(jobId: string, artifactId: string): Promise<string> {
   let res: Response;
   try {
-    res = await fetch(`/api/jobs/${jobId}/artifacts/${artifactId}`);
+    res = await fetch(apiUrl(`/api/jobs/${jobId}/artifacts/${artifactId}`));
   } catch {
     throw new NetworkError();
   }
